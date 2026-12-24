@@ -100,7 +100,6 @@
   }
   .remote-toast.show { display: block; animation: pulse-red 0.45s infinite alternate; }
 
-  /* 多人發電比賽即時排行榜橫幅 */
   .comp-banner {
     display: none;
     background: linear-gradient(180deg, #1b2430, #121821);
@@ -117,7 +116,7 @@
   }
   .comp-leaderboard {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
     gap: 8px;
   }
   .comp-card {
@@ -392,8 +391,9 @@
         <span class="mono" id="compTimer" style="font-size:13px; background:#2b1919; color:#ffdf73; padding:2px 8px; border:1px solid #8a5b22; border-radius:3px;">剩餘: 180s</span>
       </div>
       <div style="display:flex; gap:6px;">
-        <button class="btn" style="font-size:11px; padding:3px 8px;" onclick="openCompModal()">大廳 / 排行榜</button>
+        <button class="btn" style="font-size:11px; padding:3px 8px;" onclick="openCompModal()">大廳 / 再開一局</button>
         <button class="btn" style="font-size:11px; padding:3px 8px;" onclick="endCompetitionEarly()">結算 / 結束</button>
+        <button class="btn" style="font-size:11px; padding:3px 8px;" onclick="closeCompBanner()">關閉看板</button>
       </div>
     </div>
     <div class="comp-leaderboard" id="compLeaderboard"></div>
@@ -415,7 +415,7 @@
         <span>МИНЭНЕРГО СССР | 國家發電指標</span>
       </div>
       <div class="gosplan-stats mono">
-        <div>總併網發電: <strong id="lblTotalMWh">0.00 MWh</strong></div>
+        <div>總併網發電: <strong id="lblTotalMWh">0.000 MWh</strong></div>
         <div>達成指標數: <strong id="lblCompletedCount">0 / 6</strong></div>
         <div>政治/技術職稱: <strong id="lblRank">見習操作員</strong></div>
       </div>
@@ -720,7 +720,6 @@
           <input type="text" class="form-control" id="compPlayerName" value="4號機組長" maxlength="16">
         </div>
 
-        <!-- 🌐 線上開房即時對戰大廳 (WebRTC P2P via Trystero) -->
         <div id="onlineRoomBox" class="lobby-box">
           <div style="display:flex; gap:6px; align-items:flex-end; flex-wrap:wrap;">
             <div style="flex:1; min-width:160px;">
@@ -751,7 +750,7 @@
 
         <div class="form-row" id="ghostInputBox" style="display:none;">
           <label>貼上朋友的戰報挑戰碼（空白則純計分產生您的挑戰碼）</label>
-          <input type="text" class="form-control mono" id="ghostCodeInput" placeholder="例如：CH4|fresh|180|24.50|0|2817|小明">
+          <input type="text" class="form-control mono" id="ghostCodeInput" placeholder="例如：CH4|fresh|180|24.500|0|2817|小明">
         </div>
 
         <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:14px;">
@@ -789,7 +788,7 @@
       <ul>
         <li><strong>🏆 如何贏得「從 0 全新啟動」多人比賽（180 秒）？</strong>：
           <br>① <strong>前 5 秒</strong>：先開啟 3 台 <code>ГЦН</code> 主循環泵（<code>進汽閥</code>與<code>給水閥</code>保持 <code>0%</code>）。
-          <br>② <strong>點火技巧（速度 vs 風險）</strong>：把 <code>УСП</code> 抽到 <code>2.0m</code>、<code>АР</code> 到 <code>3.5m</code>、<code>РР</code> 抽到 <code>2.3~2.5m</code>，讓反應性 <code>ρ</code> 保持在 <code>+0.42% ~ +0.52%</code>（越接近 +0.65% 升越快，但越容易在沸騰時暴衝！）。
+          <br>② <strong>點火技巧（速度 vs 風險）</strong>：把 <code>УСП</code> 抽到 <code>2.0m</code>、<code>АР</code> 到 <code>3.5m</code>、<code>РР</code> 抽到 <code>2.3~2.5m</code>，讓反應性 <code>ρ</code> 保持在 <code>+0.42% ~ +0.52%</code>。
           <br>③ <strong>煮水蓄壓</strong>：功率衝到 <code>600~1000 MWt</code> 時稍微推回 <code>РР</code> 或開啟 <code>АР</code> 穩住；水溫衝破 <code>100°C</code> 後壓力會快速飆升。
           <br>④ <strong>併網賺分</strong>：壓力升上 <code>5.0~6.8 MPa</code> 後打開 <code>ГЦН-4</code>，依比例開高 <code>給水 (N_т÷32)</code> 與 <code>進汽閥 (N_т÷40)</code>，只要全程不亮紅燈就有 <strong>+15% 安全獎金</strong>！
         </li>
@@ -849,9 +848,6 @@ const state = {
   alarmAcked: false,
 };
 
-/* ============================================================================
- *  多人發電比賽系統 (預設從 0 全新啟動，支援 2~8 人 WebRTC 線上開房 + AI / 輪流 / 幽靈)
- * ============================================================================ */
 const comp = {
   active: false,
   mode: 'online',
@@ -967,7 +963,6 @@ async function joinOnlineRoom() {
     };
 
     userTel.onChange(refreshRoster, { replay: true });
-
     room.onUserJoin(() => { playSkalaChime(true); refreshRoster(); });
     room.onUserLeave(() => { refreshRoster(); });
 
@@ -979,7 +974,7 @@ async function joinOnlineRoom() {
     matchState.onChange((next) => {
       if (!next || next.phase !== 'running') return;
       if (next.matchId === online.lastMatchId) return;
-      if (Date.now() - next.startEpoch > (next.duration + 15) * 1000) return;
+      if (Date.now() - next.startEpoch > (next.duration + 120) * 1000) return;
 
       online.lastMatchId = next.matchId;
       comp.mode = 'online';
@@ -1105,6 +1100,11 @@ function closeCompModal() {
   document.getElementById('compModal').classList.remove('show');
 }
 
+function closeCompBanner() {
+  comp.active = false;
+  document.getElementById('compBanner').classList.remove('show');
+}
+
 function toggleCompSetupFields() {
   const mode = document.getElementById('compModeSelect').value;
   document.getElementById('onlineRoomBox').style.display = mode === 'online' ? 'block' : 'none';
@@ -1170,6 +1170,9 @@ function beginCompetitionRound() {
   loadPreset(comp.preset);
   state.simSpeed = 1;
   document.getElementById('btnSpeed').textContent = '時間倍率: 1x';
+  const timerEl = document.getElementById('compTimer');
+  timerEl.style.color = '#ffdf73';
+  timerEl.textContent = `剩餘: ${comp.duration}s`;
 
   comp.competitors.push({
     id: 'human',
@@ -1286,7 +1289,6 @@ function stepCompetition(dt, dtReal) {
     }
   }
 
-  // 更新 AI 與幽靈對手 (校準全新從 0 啟動的升溫與沸騰曲線)
   const frac = Math.min(1, comp.elapsed / comp.duration);
   comp.competitors.forEach(c => {
     if (c.isHuman || c.isPast || c.isRemote) return;
@@ -1308,13 +1310,12 @@ function stepCompetition(dt, dtReal) {
     let elecRamp = 1.0;
     let thermRamp = 1.0;
     if (comp.preset === 'fresh') {
-      // AI 從 0 啟動時間線：激進派 ~55s 併網、穩健派 ~70s、保守派 ~85s
-      const heatStart = c.style === 'aggressive' ? 14 : (c.style === 'steady' ? 20 : 26);
-      const gridStart = c.style === 'aggressive' ? 55 : (c.style === 'steady' ? 70 : 85);
-      thermRamp = Math.max(0, Math.min(1, (comp.elapsed - heatStart) / 38));
-      elecRamp = Math.max(0, Math.min(1, (comp.elapsed - gridStart) / 28));
+      const heatStart = c.style === 'aggressive' ? 12 : (c.style === 'steady' ? 18 : 24);
+      const gridStart = c.style === 'aggressive' ? 48 : (c.style === 'steady' ? 62 : 76);
+      thermRamp = Math.max(0, Math.min(1, (comp.elapsed - heatStart) / 34));
+      elecRamp = Math.max(0, Math.min(1, (comp.elapsed - gridStart) / 26));
       c.temp = 25 + thermRamp * 258;
-      c.press = 0.1 + Math.max(0, Math.min(1, (comp.elapsed - (gridStart - 22)) / 24)) * 6.76;
+      c.press = 0.1 + Math.max(0, Math.min(1, (comp.elapsed - (gridStart - 20)) / 22)) * 6.76;
     } else if (comp.preset === 'startup') {
       thermRamp = Math.max(0.05, Math.min(1, comp.elapsed / 25));
       elecRamp = Math.max(0, Math.min(1, (comp.elapsed - 10) / 22));
@@ -1332,7 +1333,7 @@ function stepCompetition(dt, dtReal) {
 
     const jitter = Math.sin(comp.elapsed * 0.9 + c.targetElec) * 14;
     c.electric = elecRamp > 0.02 ? Math.max(0, (c.targetElec + jitter) * elecRamp) : 0;
-    c.power = Math.max(0.01, c.targetElec * 3.1 * thermRamp);
+    c.power = Math.max(0.05, c.targetElec * 3.1 * thermRamp);
     c.mwh += (c.electric * dt) / 3600;
 
     if (c.style === 'aggressive') {
@@ -1354,6 +1355,10 @@ function stepCompetition(dt, dtReal) {
 
 function finishCompetitionRound() {
   comp.active = false;
+  const timerEl = document.getElementById('compTimer');
+  timerEl.textContent = '🏁 本局已結束 (停止計分)';
+  timerEl.style.color = '#ff7a7a';
+
   const human = comp.competitors.find(c => c.id === 'human');
   if (comp.mode === 'hotseat' && human) {
     comp.hotseatResults.push({
@@ -1396,12 +1401,12 @@ function renderCompResult(isFinal) {
       (c.redCount === 0 ? '<span style="color:#5ce091;">★ 無違規 (+15%)</span>' : `<span style="color:#ffbb33;">紅燈 ${c.redCount} 次</span>`);
     const hl = c.isHuman ? 'style="background:rgba(75,232,132,0.12);"' : '';
     const pwrNow = c.exploded ? '💥' : `${(c.electric || 0).toFixed(0)} MWe`;
-    rows += `<tr ${hl}><td>#${idx + 1}</td><td>${escapeHtml(c.name)}</td><td>${pwrNow}</td><td>${c.mwh.toFixed(2)} MWh</td><td>${st}</td><td><strong>${c.score}</strong></td></tr>`;
+    rows += `<tr ${hl}><td>#${idx + 1}</td><td>${escapeHtml(c.name)}</td><td>${pwrNow}</td><td>${c.mwh.toFixed(3)} MWh</td><td>${st}</td><td><strong>${c.score}</strong></td></tr>`;
   });
   document.getElementById('compResultTable').innerHTML = rows;
 
   if (human) {
-    const code = `CH4|${comp.preset}|${comp.duration}|${human.mwh.toFixed(2)}|${human.exploded ? 1 : 0}|${human.score}|${human.name}`;
+    const code = `CH4|${comp.preset}|${comp.duration}|${human.mwh.toFixed(3)}|${human.exploded ? 1 : 0}|${human.score}|${human.name}`;
     document.getElementById('compShareCode').value = code;
   }
 }
@@ -1450,7 +1455,7 @@ function updateCompUI() {
         </div>
         <div class="mono" style="display:flex; justify-content:space-between; color:#b6c9be;">
           <span>${statusStr}</span>
-          <span>${c.mwh.toFixed(2)} MWh ${c.redCount === 0 && !c.exploded ? '★' : ''}</span>
+          <span>${c.mwh.toFixed(3)} MWh ${c.redCount === 0 && !c.exploded ? '★' : ''}</span>
         </div>
         <div class="comp-mini-bar"><div class="comp-mini-fill" style="width:${barW.toFixed(1)}%; background:${c.exploded ? '#cc3333' : (c.isHuman ? '#4be884' : '#4da6ff')};"></div></div>
       </div>
@@ -1531,7 +1536,7 @@ const MISSIONS = [
     evaluate: (dt, mState) => {
       const ok = !state.exploded && state.electric >= 500 && state.power <= 3360;
       if (ok) mState.progress += dt;
-      let hint = '開泵並抽出 УСП/РР 達首次臨界 (ρ≈+0.35%)';
+      let hint = '開泵並抽出 УСП/РР 達首次臨界 (ρ≈+0.40%)';
       if (state.power >= 50 && state.pressure < 4.5) hint = `正在加熱煮水與蓄壓 (${state.coolantTemp.toFixed(0)}°C / ${state.pressure.toFixed(2)} MPa)`;
       else if (state.pressure >= 4.5 && state.electric < 500) hint = '壓力已建立！拉高熱功率並同步打開進汽閥與給水閥';
       else if (ok) hint = '全新機組併網試運轉達標計時中!';
@@ -1628,7 +1633,7 @@ function updateMissionUI() {
     pill.textContent = missionState.statusHint || '執行中';
   }
 
-  document.getElementById('lblTotalMWh').textContent = `${state.totalMWh.toFixed(2)} MWh`;
+  document.getElementById('lblTotalMWh').textContent = `${state.totalMWh.toFixed(3)} MWh`;
   document.getElementById('lblCompletedCount').textContent = `${missionState.completedIds.size} / ${MISSIONS.length}`;
 
   const cnt = missionState.completedIds.size;
@@ -1975,7 +1980,7 @@ function loadPreset(mode) {
   if (mode === 'fresh') {
     document.getElementById('btnFresh').classList.add('active');
     Object.assign(state, {
-      fissionPower: 0.005, decayHeat: 0, power: 0.005, electric: 0, precursors: 0.005,
+      fissionPower: 0.05, decayHeat: 0, power: 0.05, electric: 0, precursors: 0.05,
       pressure: 0.10, coolantTemp: 25, satTemp: 100, drumLevel: 100,
       fuelTemp: 25, graphiteTemp: 25, coolantFlow: 450,
       voidFraction: 0.0, xenon: 0.0, iodine: 0.0,
@@ -1983,7 +1988,7 @@ function loadPreset(mode) {
       autoReg: false, targetPower: 2800, pumps: [false, false, false, false],
       feedValve: 0, turbineValve: 0, radiation: 0.01
     });
-    addLog('載入情境：全新機組從 0 啟動 (25°C / 0.10 MPa / 0 MW / 全棒插入 / 0 氙毒)', 'normal');
+    addLog('載入情境：全新機組從 0 啟動 (25°C / 0.10 MPa / 50 kW 中子源 / 全棒插入 / 0 氙毒)', 'normal');
   } else if (mode === 'normal') {
     document.getElementById('btnNormal').classList.add('active');
     Object.assign(state, {
@@ -2194,8 +2199,8 @@ function stepPhysics(dtReal) {
   for (let i = 0; i < subSteps; i++) {
     const dP = ((rhoAbs - beta) / l_star) * state.fissionPower + lambda * state.precursors;
     const dC = (beta / l_star) * state.fissionPower - lambda * state.precursors;
-    state.fissionPower = Math.max(0.005, Math.min(60000, state.fissionPower + dP * subDt));
-    state.precursors = Math.max(0.005, Math.min(60000, state.precursors + dC * subDt));
+    state.fissionPower = Math.max(0.01, Math.min(60000, state.fissionPower + dP * subDt));
+    state.precursors = Math.max(0.01, Math.min(60000, state.precursors + dC * subDt));
   }
 
   const targetDecay = 0.06 * state.power;
