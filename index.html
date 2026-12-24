@@ -1,0 +1,2709 @@
+```html
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ЧАЭС Блок №4 | 車諾比核電站 4號機組 БЩУ-4 反應堆控制模擬器</title>
+<style>
+  :root {
+    --panel-green: #6d8478;
+    --panel-dark: #4f6359;
+    --panel-light: #89a194;
+    --bezel-dark: #1d2420;
+    --dial-bg: #e9e5d5;
+    --crt-bg: #07170d;
+    --crt-fg: #39ff7a;
+    --crt-dim: #1c7a3b;
+    --soviet-gold: #ffd24d;
+  }
+
+  * { box-sizing: border-box; user-select: none; }
+
+  body {
+    margin: 0;
+    padding: 10px;
+    background: #141715;
+    color: #e0e6e2;
+    font-family: 'Noto Sans TC', 'Microsoft JhengHei', 'Segoe UI', sans-serif;
+    overflow-x: hidden;
+  }
+
+  .mono { font-family: 'Consolas', 'Courier New', monospace; }
+
+  @keyframes shake {
+    0%, 100% { transform: translate(0, 0) rotate(0deg); }
+    20% { transform: translate(-4px, 3px) rotate(-0.3deg); }
+    40% { transform: translate(4px, -3px) rotate(0.3deg); }
+    60% { transform: translate(-3px, -2px) rotate(-0.2deg); }
+    80% { transform: translate(3px, 4px) rotate(0.2deg); }
+  }
+  .shaking { animation: shake 0.18s infinite; }
+
+  .top-header {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+    background: linear-gradient(180deg, #34403a, #232b27);
+    border: 2px solid #4d5e55; border-radius: 4px; padding: 8px 14px; margin-bottom: 10px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.6);
+  }
+
+  .title-block { display: flex; align-items: center; gap: 12px; }
+  .radiation-badge {
+    width: 34px; height: 34px; border-radius: 50%; background: #e3b419; color: #111;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px; font-weight: bold; border: 2px solid #111;
+    box-shadow: 0 0 8px rgba(227, 180, 25, 0.4);
+  }
+  .title-text h1 { margin: 0; font-size: 16px; letter-spacing: 1px; color: #eef5f0; }
+  .title-text p { margin: 0; font-size: 11px; color: #9cb3a6; }
+
+  .toolbar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .btn {
+    background: linear-gradient(180deg, #4b5952, #323b36);
+    color: #eef2ef; border: 1px solid #6c8076; border-bottom: 3px solid #1c211e;
+    padding: 5px 10px; font-size: 12px; border-radius: 3px; cursor: pointer; transition: all 0.1s; font-family: inherit;
+  }
+  .btn:hover { background: linear-gradient(180deg, #5c6e65, #3f4a44); }
+  .btn:active { transform: translateY(1px); border-bottom-width: 1px; }
+  .btn.active { background: #2d7a4d; border-color: #5ce091; color: #fff; }
+  .btn-warn { background: linear-gradient(180deg, #8a641b, #5c400e); border-color: #cfa03a; }
+  .btn-fresh { background: linear-gradient(180deg, #255a73, #173a4a); border-color: #53b8e8; color: #e3f7ff; }
+  .btn-soviet { background: linear-gradient(180deg, #9e2424, #661313); border-color: #e05a5a; color: #ffe8a3; font-weight: bold; }
+  .btn-ack { background: linear-gradient(180deg, #6b5322, #453413); border-color: #d9a93f; color: #ffe9a8; }
+  .btn-gold { background: linear-gradient(180deg, #b5891b, #70520a); border-color: #ffe075; color: #fff8db; font-weight: bold; }
+
+  .soviet-panel {
+    background: linear-gradient(145deg, var(--panel-light) 0%, var(--panel-green) 25%, var(--panel-dark) 100%);
+    border: 3px solid #35423b; border-radius: 5px; padding: 10px; position: relative;
+    box-shadow: inset 1px 1px 0 rgba(255,255,255,0.28), inset -2px -2px 5px rgba(0,0,0,0.45), 0 6px 14px rgba(0,0,0,0.55);
+  }
+  .panel-title {
+    background: #222925; color: #d6e3dc; font-size: 11px; font-weight: bold; letter-spacing: 0.8px;
+    padding: 3px 8px; border-radius: 2px; margin-bottom: 8px; display: flex; justify-content: space-between;
+    align-items: center; border: 1px solid #425249;
+  }
+
+  /* 遠端炸機即時快報浮動通知 */
+  .remote-toast {
+    display: none;
+    position: fixed;
+    top: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 250;
+    background: rgba(168, 22, 22, 0.96);
+    border: 2px solid #ffd24d;
+    color: #fff;
+    padding: 10px 18px;
+    border-radius: 5px;
+    font-size: 14px;
+    font-weight: bold;
+    box-shadow: 0 6px 24px rgba(0,0,0,0.8);
+  }
+  .remote-toast.show { display: block; animation: pulse-red 0.45s infinite alternate; }
+
+  /* 多人發電比賽即時排行榜橫幅 */
+  .comp-banner {
+    display: none;
+    background: linear-gradient(180deg, #1b2430, #121821);
+    border: 2px solid #d4a63b;
+    border-radius: 5px;
+    padding: 8px 12px;
+    margin-bottom: 10px;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.65), inset 0 0 12px rgba(212, 166, 59, 0.15);
+  }
+  .comp-banner.show { display: block; }
+  .comp-header {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px;
+    margin-bottom: 6px; border-bottom: 1px dashed #475973; padding-bottom: 5px;
+  }
+  .comp-leaderboard {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+    gap: 8px;
+  }
+  .comp-card {
+    background: #0d1219; border: 1px solid #2e3c4f; border-radius: 4px; padding: 6px 9px;
+    font-size: 11px; display: flex; flex-direction: column; gap: 3px;
+  }
+  .comp-card.is-human { border-color: #4be884; box-shadow: inset 0 0 8px rgba(75, 232, 132, 0.15); }
+  .comp-card.is-dead { border-color: #cc2b2b; background: #1c0d0d; }
+  .comp-card-top { display: flex; justify-content: space-between; font-weight: bold; font-size: 12px; gap: 4px; }
+  .comp-mini-bar { height: 5px; background: #1e2733; border-radius: 2px; overflow: hidden; margin-top: 2px; }
+  .comp-mini-fill { height: 100%; background: #4be884; transition: width 0.2s linear; }
+
+  .gosplan-panel {
+    background: linear-gradient(180deg, #2b201e, #1c1716);
+    border: 2px solid #75302a; border-radius: 5px; padding: 8px 12px; margin-bottom: 10px;
+    display: grid; grid-template-columns: 240px 1fr 270px; gap: 12px; align-items: center;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.6), inset 0 0 15px rgba(168, 28, 28, 0.15);
+  }
+  @media (max-width: 1050px) { .gosplan-panel { grid-template-columns: 1fr; } }
+
+  .gosplan-badge-box { border-right: 1px dashed #63332d; padding-right: 10px; }
+  @media (max-width: 1050px) {
+    .gosplan-badge-box { border-right: none; border-bottom: 1px dashed #63332d; padding-right: 0; padding-bottom: 8px; }
+  }
+  .gosplan-header { display: flex; align-items: center; gap: 8px; color: var(--soviet-gold); font-weight: bold; font-size: 13px; margin-bottom: 4px; }
+  .red-star { color: #ff3b3b; font-size: 18px; text-shadow: 0 0 6px rgba(255, 50, 50, 0.7); }
+  .gosplan-stats { font-size: 11px; color: #d6c5bf; line-height: 1.5; }
+  .gosplan-stats strong { color: #ffdf73; }
+
+  .mission-body { display: flex; flex-direction: column; gap: 5px; }
+  .mission-top-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; }
+  .mission-title { font-size: 14px; font-weight: bold; color: #fff2cc; }
+  .mission-status-pill {
+    font-size: 11px; padding: 2px 8px; border-radius: 3px; font-weight: bold;
+    background: #3d2e14; color: #ffd24d; border: 1px solid #967222;
+  }
+  .mission-status-pill.pass { background: #144225; color: #5ce091; border-color: #2fb865; }
+  .mission-status-pill.fail { background: #591414; color: #ff7a7a; border-color: #cc3333; }
+
+  .mission-desc { font-size: 12px; color: #e6dad5; line-height: 1.4; }
+  .mission-progress-wrap { display: flex; align-items: center; gap: 10px; margin-top: 2px; }
+  .mission-bar-bg { flex: 1; height: 12px; background: #111; border: 1px solid #593b36; border-radius: 2px; overflow: hidden; }
+  .mission-bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #b82525, #e6a817, #34c76a); transition: width 0.15s linear; }
+  .mission-metrics { font-size: 11px; color: #ffd24d; min-width: 190px; text-align: right; }
+
+  .gosplan-actions { display: flex; flex-direction: column; gap: 6px; border-left: 1px dashed #63332d; padding-left: 10px; }
+  @media (max-width: 1050px) {
+    .gosplan-actions { border-left: none; border-top: 1px dashed #63332d; padding-left: 0; padding-top: 8px; }
+  }
+  .mission-select {
+    background: #141010; color: #ffe299; border: 1px solid #75453e;
+    padding: 4px 6px; font-size: 12px; border-radius: 3px; font-family: inherit; width: 100%;
+  }
+  .medals-row { font-size: 11px; color: #d9b56c; display: flex; gap: 5px; flex-wrap: wrap; align-items: center; }
+  .medal-chip { background: #3d2214; border: 1px solid #b58428; color: #ffe07d; padding: 1px 5px; border-radius: 2px; font-size: 10px; }
+
+  .annunciator-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(125px, 1fr)); gap: 5px;
+    background: #1a211d; padding: 7px; border-radius: 4px; border: 2px inset #38453e; margin-bottom: 10px;
+  }
+  .tile {
+    background: #242926; border: 1px solid #3b4540; color: #536159; font-size: 11px; font-weight: bold;
+    text-align: center; padding: 5px 4px; border-radius: 2px; line-height: 1.2; transition: all 0.15s;
+  }
+  .tile span { display: block; font-size: 9px; opacity: 0.8; font-weight: normal; }
+  .tile.on-red {
+    background: #b51212; color: #fff0f0; border-color: #ff6b6b;
+    box-shadow: 0 0 12px rgba(255, 40, 40, 0.85), inset 0 0 6px rgba(255,200,200,0.4);
+    animation: pulse-red 0.7s infinite alternate;
+  }
+  .tile.on-amber { background: #c47c00; color: #fff8e6; border-color: #ffcc4d; box-shadow: 0 0 10px rgba(255, 170, 0, 0.75); }
+  @keyframes pulse-red { from { filter: brightness(0.9); } to { filter: brightness(1.3); } }
+
+  .main-console { display: grid; grid-template-columns: 1.15fr 1.25fr 1.1fr; gap: 10px; align-items: start; }
+  @media (max-width: 1200px) {
+    .main-console { grid-template-columns: 1fr 1fr; }
+    .col-controls { grid-column: span 2; }
+  }
+  @media (max-width: 780px) {
+    .main-console { grid-template-columns: 1fr; }
+    .col-controls { grid-column: span 1; }
+  }
+
+  .core-wrapper { background: #111613; border: 3px solid #2b3630; border-radius: 4px; padding: 8px; text-align: center; position: relative; }
+  .view-tabs { display: flex; gap: 4px; margin-bottom: 6px; justify-content: center; flex-wrap: wrap; }
+  .view-tab { background: #232b27; color: #9bb0a4; border: 1px solid #3f4f46; font-size: 11px; padding: 3px 7px; cursor: pointer; border-radius: 2px; }
+  .view-tab.active { background: #266b43; color: #fff; border-color: #4ee38d; }
+  #coreCanvas { width: 100%; max-width: 390px; height: auto; aspect-ratio: 1 / 1; display: block; margin: 0 auto; cursor: crosshair; }
+
+  .channel-inspector {
+    margin-top: 6px; background: #0a140e; border: 1px solid #244732; color: var(--crt-fg);
+    padding: 5px 8px; font-size: 11px; text-align: left; border-radius: 2px;
+    display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px;
+  }
+
+  .cross-section-box { margin-top: 8px; background: #111613; border: 2px solid #2b3630; border-radius: 4px; padding: 6px; }
+  #crossCanvas { width: 100%; height: 155px; display: block; background: #0b0f0d; border-radius: 2px; }
+
+  .gauges-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
+  .gauge-card { background: #232b27; border: 2px solid #3c4a42; border-radius: 4px; padding: 6px 4px; text-align: center; box-shadow: inset 0 2px 5px rgba(0,0,0,0.6); }
+  .gauge-label { font-size: 10px; color: #c2d1c8; margin-bottom: 3px; font-weight: bold; }
+  .gauge-canvas { width: 100%; max-width: 125px; height: auto; display: block; margin: 0 auto; }
+  .gauge-digital {
+    margin-top: 2px; background: #0d1410; color: #46ff87; font-size: 12px; font-weight: bold;
+    padding: 2px 4px; border-radius: 2px; border: 1px solid #27382e; display: inline-block; min-width: 82px;
+  }
+
+  .recorder-box { background: #181f1b; border: 2px solid #34423b; border-radius: 4px; padding: 6px; margin-bottom: 10px; }
+  .recorder-legend { display: flex; gap: 10px; font-size: 10px; margin-bottom: 4px; flex-wrap: wrap; }
+  #chartCanvas { width: 100%; height: 125px; background: #f2eee1; border: 2px inset #444; display: block; }
+
+  .skala-crt {
+    background: var(--crt-bg); border: 4px solid #222925; border-radius: 6px; padding: 8px;
+    color: var(--crt-fg); box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.9), 0 0 8px rgba(57, 255, 122, 0.12); position: relative;
+  }
+  .skala-crt::after {
+    content: ""; position: absolute; inset: 0;
+    background: repeating-linear-gradient(0deg, rgba(0,0,0,0.18) 0px, rgba(0,0,0,0.18) 1px, transparent 1px, transparent 3px);
+    pointer-events: none;
+  }
+  .skala-stats {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px 10px; font-size: 11px;
+    border-bottom: 1px dashed var(--crt-dim); padding-bottom: 6px; margin-bottom: 6px;
+  }
+  .skala-log { height: 110px; overflow-y: auto; font-size: 11px; line-height: 1.4; }
+  .log-warn { color: #ffcc33; }
+  .log-crit { color: #ff5555; font-weight: bold; }
+  .log-gov { color: #ffd24d; font-weight: bold; }
+
+  .control-section { background: rgba(20, 28, 24, 0.42); border: 1px solid #394740; border-radius: 4px; padding: 8px; margin-bottom: 8px; }
+  .control-section h3 {
+    margin: 0 0 8px 0; font-size: 12px; color: #e2ede6;
+    border-bottom: 1px solid #485950; padding-bottom: 3px; display: flex; justify-content: space-between;
+  }
+
+  .rod-control-row { display: grid; grid-template-columns: 1fr 48px; gap: 8px; align-items: center; margin-bottom: 8px; }
+  .slider-label { display: flex; justify-content: space-between; font-size: 11px; color: #d9e6de; margin-bottom: 3px; }
+  input[type="range"] { width: 100%; accent-color: #2eb86b; cursor: pointer; }
+  .selsyn-bar { height: 44px; background: #101512; border: 2px inset #38453e; position: relative; border-radius: 2px; overflow: hidden; }
+  .selsyn-tip-zone {
+    position: absolute; top: 8%; height: 22%; left: 0; right: 0;
+    background: rgba(255, 170, 0, 0.22); border-top: 1px dashed #ffaa00; border-bottom: 1px dashed #ffaa00;
+  }
+  .selsyn-rod {
+    position: absolute; top: 0; left: 6px; right: 6px;
+    background: linear-gradient(180deg, #88968e 0%, #4d5952 78%, #d99b26 78%, #d99b26 100%);
+    transition: height 0.08s linear;
+  }
+  .selsyn-rod-linear {
+    position: absolute; top: 0; left: 6px; right: 6px;
+    background: linear-gradient(180deg, #91a399 0%, #56665d 100%);
+    transition: height 0.08s linear;
+  }
+  .selsyn-rod-bottom {
+    position: absolute; bottom: 0; left: 6px; right: 6px;
+    background: linear-gradient(0deg, #4b8265 0%, #63ad86 100%);
+    transition: height 0.08s linear;
+  }
+
+  .pump-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-bottom: 8px; }
+  .pump-btn {
+    background: #232b27; border: 2px solid #45544c; color: #9fb0a6;
+    padding: 6px 2px; border-radius: 3px; cursor: pointer; text-align: center; font-size: 11px; font-weight: bold;
+  }
+  .pump-btn .led { width: 10px; height: 10px; border-radius: 50%; background: #402020; border: 1px solid #111; margin: 0 auto 4px; }
+  .pump-btn.active { background: #243b2e; border-color: #4bd17f; color: #fff; }
+  .pump-btn.active .led { background: #38ff7a; box-shadow: 0 0 8px #38ff7a; }
+
+  .az5-module {
+    background: repeating-linear-gradient(-45deg, #2a2a24, #2a2a24 10px, #4f4318 10px, #4f4318 20px);
+    border: 3px solid #1a1f1c; border-radius: 5px; padding: 10px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .az5-housing {
+    position: relative; width: 110px; height: 82px; background: #1c1f1d;
+    border: 2px solid #555; border-radius: 4px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .az5-button {
+    width: 64px; height: 64px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #ff5c5c, #b50e0e 70%, #660505 100%);
+    border: 4px solid #300; color: #fff; font-weight: bold; font-size: 15px; cursor: pointer;
+    box-shadow: 0 5px 0 #4a0606, 0 8px 15px rgba(0,0,0,0.6); transition: transform 0.08s;
+  }
+  .az5-button:active, .az5-button.pressed { transform: translateY(4px); box-shadow: 0 1px 0 #4a0606; }
+  .az5-cover {
+    position: absolute; inset: 2px; background: rgba(255, 220, 100, 0.22);
+    border: 2px solid rgba(255, 210, 80, 0.7); border-radius: 3px; cursor: pointer;
+    display: flex; align-items: flex-end; justify-content: center; padding-bottom: 3px;
+    font-size: 10px; color: #ffe899; font-weight: bold; backdrop-filter: blur(1px);
+    transition: transform 0.25s ease, opacity 0.2s; transform-origin: top center;
+  }
+  .az5-cover.open { transform: perspective(200px) rotateX(78deg) translateY(-10px); opacity: 0.35; pointer-events: none; }
+
+  .meltdown-banner {
+    display: none; background: rgba(165, 12, 12, 0.94); border: 2px solid #ff9999; color: #fff;
+    padding: 8px 14px; border-radius: 4px; margin-bottom: 10px; justify-content: space-between;
+    align-items: center; font-size: 13px; box-shadow: 0 0 20px rgba(255, 0, 0, 0.6);
+  }
+  .meltdown-banner.show { display: flex; }
+
+  .modal-backdrop {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.78); z-index: 100;
+    align-items: center; justify-content: center; padding: 16px;
+  }
+  .modal-backdrop.show { display: flex; }
+  .modal-card {
+    background: #1d2621; border: 2px solid #5c7568; border-radius: 6px; max-width: 740px; width: 100%;
+    padding: 18px; color: #e2ece6; max-height: 90vh; overflow-y: auto; line-height: 1.6; font-size: 13px;
+  }
+  .modal-card h2 { margin-top: 0; color: #5ce091; font-size: 17px; }
+  .modal-card ul { padding-left: 20px; }
+  .modal-card code { background: #101713; padding: 1px 5px; border-radius: 3px; color: #ffd166; }
+
+  .form-row { margin-bottom: 10px; }
+  .form-row label { display: block; font-size: 12px; color: #b7ccc0; margin-bottom: 4px; font-weight: bold; }
+  .form-control {
+    width: 100%; padding: 6px 8px; background: #101713; color: #eef5f0;
+    border: 1px solid #485e52; border-radius: 3px; font-family: inherit; font-size: 13px;
+  }
+  .result-table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 12px; }
+  .result-table th, .result-table td { border: 1px solid #3c4f44; padding: 6px 8px; text-align: left; }
+  .result-table th { background: #131c17; color: #ffd24d; }
+
+  .lobby-box {
+    background: #101814;
+    border: 1px solid #385947;
+    border-radius: 4px;
+    padding: 10px;
+    margin-top: 8px;
+  }
+  .lobby-players {
+    display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0;
+  }
+  .player-pill {
+    background: #1b2b22; border: 1px solid #437859; color: #c7f5d8;
+    padding: 3px 8px; border-radius: 12px; font-size: 11px;
+  }
+  .player-pill.self { border-color: #ffd24d; color: #ffe89e; font-weight: bold; }
+</style>
+</head>
+<body>
+
+  <div class="remote-toast" id="remoteToast"></div>
+
+  <header class="top-header">
+    <div class="title-block">
+      <div class="radiation-badge">☢</div>
+      <div class="title-text">
+        <h1>ЧАЭС Блок №4 | 車諾比核電站 4號機組 БЩУ-4 主控制室</h1>
+        <p>RBMK-1000 擬真核物理模擬 (支援 GitHub Pages 2~8人線上開房即時對戰)</p>
+      </div>
+    </div>
+    <div class="toolbar">
+      <button class="btn btn-fresh" id="btnFresh" onclick="loadPreset('fresh')">全新從 0 啟動</button>
+      <button class="btn active" id="btnNormal" onclick="loadPreset('normal')">正常滿載 (3200 MW)</button>
+      <button class="btn" id="btnStartup" onclick="loadPreset('startup')">熱待機啟動</button>
+      <button class="btn btn-warn" id="btn1986" onclick="loadPreset('1986')">1986.04.26 實驗前</button>
+      <button class="btn btn-gold" id="btnComp" onclick="openCompModal()">🏆 多人發電比賽</button>
+      <button class="btn" id="btnSpeed" onclick="cycleSpeed()">時間倍率: 1x</button>
+      <button class="btn" id="btnAudio" onclick="toggleAudio()">🔊 音效: 關</button>
+      <button class="btn btn-ack" id="btnAck" onclick="acknowledgeAlarms()" title="暫時消音當前警報聲，直到有新警報觸發">🔇 КВИТ.</button>
+      <button class="btn" onclick="toggleHelp()">操作指南</button>
+    </div>
+  </header>
+
+  <!-- 多人發電比賽即時賽況看板 -->
+  <section class="comp-banner" id="compBanner">
+    <div class="comp-header">
+      <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+        <strong style="color:#ffd24d; font-size:14px;">🏆 蘇聯全廠發電競賽實況</strong>
+        <span class="mono" id="compRoundInfo" style="font-size:12px; color:#a8d5ba;">模式：線上對戰</span>
+        <span class="mono" id="compTimer" style="font-size:13px; background:#2b1919; color:#ffdf73; padding:2px 8px; border:1px solid #8a5b22; border-radius:3px;">剩餘: 90s</span>
+      </div>
+      <div style="display:flex; gap:6px;">
+        <button class="btn" style="font-size:11px; padding:3px 8px;" onclick="openCompModal()">大廳 / 排行榜</button>
+        <button class="btn" style="font-size:11px; padding:3px 8px;" onclick="endCompetitionEarly()">結算 / 結束</button>
+      </div>
+    </div>
+    <div class="comp-leaderboard" id="compLeaderboard"></div>
+  </section>
+
+  <div class="meltdown-banner" id="meltdownBanner">
+    <div>
+      <strong>⚠ 反應堆堆芯結構損毀（СХЕМА «Е» 生物屏蔽層頂蓋掀翻）</strong> —
+      極端蒸氣超壓與燃料熔毀導致反應堆失去控制，場內輻射劑量已超出量程！
+    </div>
+    <button class="btn" onclick="loadPreset('normal')">重建並重置機組</button>
+  </div>
+
+  <!-- 蘇聯政府發電指標任務系統 -->
+  <section class="gosplan-panel">
+    <div class="gosplan-badge-box">
+      <div class="gosplan-header">
+        <span class="red-star">★</span>
+        <span>МИНЭНЕРГО СССР | 國家發電指標</span>
+      </div>
+      <div class="gosplan-stats mono">
+        <div>總併網發電: <strong id="lblTotalMWh">0.00 MWh</strong></div>
+        <div>達成指標數: <strong id="lblCompletedCount">0 / 6</strong></div>
+        <div>政治/技術職稱: <strong id="lblRank">見習操作員</strong></div>
+      </div>
+    </div>
+
+    <div class="mission-body">
+      <div class="mission-top-row">
+        <div class="mission-title" id="missionTitle">載入調度指令中...</div>
+        <div class="mission-status-pill" id="missionStatusPill">執行中</div>
+      </div>
+      <div class="mission-desc" id="missionDesc"></div>
+      <div class="mission-progress-wrap">
+        <div class="mission-bar-bg">
+          <div class="mission-bar-fill" id="missionBarFill"></div>
+        </div>
+        <div class="mission-metrics mono" id="missionMetrics">進度: 0% | 剩餘: 90s</div>
+      </div>
+    </div>
+
+    <div class="gosplan-actions">
+      <select class="mission-select" id="missionSelect" onchange="selectMission(this.value)"></select>
+      <div style="display:flex; gap:5px;">
+        <button class="btn btn-soviet" style="flex:1; font-size:11px; padding:4px 6px;" onclick="prepareMissionEnvironment()">套用任務起始狀態</button>
+        <button class="btn" style="font-size:11px; padding:4px 8px;" onclick="restartCurrentMission()">重試</button>
+      </div>
+      <div class="medals-row" id="medalsRow">
+        <span style="opacity:0.7;">榮譽紀錄：尚無勳章</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 光字牌警報矩陣 -->
+  <div class="annunciator-grid">
+    <div class="tile" id="alarm-az5">АЗ-5 緊急停機<span>EMERGENCY SCRAM</span></div>
+    <div class="tile" id="alarm-overpower">熱功率過高<span>N_т > 3360 МВт</span></div>
+    <div class="tile" id="alarm-prompt">瞬發臨界突波<span>PROMPT CRITICAL</span></div>
+    <div class="tile" id="alarm-pressure">汽水分離器超壓<span>P > 7.8 МПа</span></div>
+    <div class="tile" id="alarm-lowflow">主流量低/泵汽蝕<span>LOW FLOW / CAVIT</span></div>
+    <div class="tile" id="alarm-level">分離器水位異常<span>DRUM LEVEL WARN</span></div>
+    <div class="tile" id="alarm-void">堆芯空泡率過高<span>HIGH STEAM VOID</span></div>
+    <div class="tile" id="alarm-xenon">氙中毒陷阱<span>ЙОДНАЯ ЯМА (Xe-135)</span></div>
+    <div class="tile" id="alarm-orm">反應性儲備不足<span>ORM &lt; 15 支 (違規)</span></div>
+    <div class="tile" id="alarm-temp">燃料包殼高溫<span>T_твэл > 1500°C</span></div>
+    <div class="tile" id="alarm-rad">輻射劑量異常<span>RADIATION ALARM</span></div>
+  </div>
+
+  <!-- 主控制區三欄 -->
+  <main class="main-console" id="mainConsole">
+
+    <section class="soviet-panel">
+      <div class="panel-title">
+        <span>МНЕМОСХЕМА РЕАКТОРА | 堆芯燃料通道監視 (217組代表通道)</span>
+        <span class="mono" id="coreStatusTag">NORMAL</span>
+      </div>
+
+      <div class="core-wrapper">
+        <div class="view-tabs">
+          <button class="view-tab active" onclick="setCoreView('power', this)">熱功率/溫度</button>
+          <button class="view-tab" onclick="setCoreView('void', this)">蒸氣空泡率</button>
+          <button class="view-tab" onclick="setCoreView('rods', this)">控制棒分佈</button>
+          <button class="view-tab" onclick="setCoreView('xenon', this)">氙-135 毒化</button>
+        </div>
+        <canvas id="coreCanvas" width="420" height="420"></canvas>
+        <div class="channel-inspector mono" id="channelInspector">
+          <span>游標懸停堆芯查看通道參數</span>
+          <span>RBMK-1000 CORE</span>
+        </div>
+      </div>
+
+      <div class="cross-section-box">
+        <div class="panel-title" style="margin-bottom:4px;">
+          <span>堆芯縱向剖面（頂部 РР 連石墨端頭 vs 底部上插 УСП）</span>
+          <span class="mono">H = 7.0 m</span>
+        </div>
+        <canvas id="crossCanvas" width="420" height="155"></canvas>
+      </div>
+    </section>
+
+    <section class="soviet-panel">
+      <div class="panel-title">
+        <span>ПРИБОРНАЯ ПАНЕЛЬ | 反應堆即時遙測儀表板</span>
+        <span class="mono" id="simClock">T+ 00:00:00</span>
+      </div>
+
+      <div class="gauges-grid">
+        <div class="gauge-card">
+          <div class="gauge-label">熱功率 N_т (МВт)</div>
+          <canvas class="gauge-canvas" id="gPower" width="140" height="100"></canvas>
+          <div class="gauge-digital mono" id="dPower">3200 MW</div>
+        </div>
+        <div class="gauge-card">
+          <div class="gauge-label">電功率 N_э (МВт)</div>
+          <canvas class="gauge-canvas" id="gElec" width="140" height="100"></canvas>
+          <div class="gauge-digital mono" id="dElec">1000 MW</div>
+        </div>
+        <div class="gauge-card">
+          <div class="gauge-label">反應性 ρ (% Δk/k)</div>
+          <canvas class="gauge-canvas" id="gReact" width="140" height="100"></canvas>
+          <div class="gauge-digital mono" id="dReact">+0.00%</div>
+        </div>
+        <div class="gauge-card">
+          <div class="gauge-label">分離器壓力 P (МПа)</div>
+          <canvas class="gauge-canvas" id="gPress" width="140" height="100"></canvas>
+          <div class="gauge-digital mono" id="dPress">6.86 MPa</div>
+        </div>
+        <div class="gauge-card">
+          <div class="gauge-label">燃料溫度 T (°C)</div>
+          <canvas class="gauge-canvas" id="gTemp" width="140" height="100"></canvas>
+          <div class="gauge-digital mono" id="dTemp">710 °C</div>
+        </div>
+        <div class="gauge-card">
+          <div class="gauge-label">主循環流量 G (m³/h)</div>
+          <canvas class="gauge-canvas" id="gFlow" width="140" height="100"></canvas>
+          <div class="gauge-digital mono" id="dFlow">39200</div>
+        </div>
+      </div>
+
+      <div class="recorder-box">
+        <div class="panel-title" style="margin-bottom:4px;">
+          <span>САМОПИСЕЦ ДРЕГ | 多通道紙帶即時曲線記錄儀</span>
+        </div>
+        <div class="recorder-legend mono">
+          <span style="color:#ff4d4d">■ 熱功率 (MWt)</span>
+          <span style="color:#4da6ff">■ 蒸汽壓力 (MPa)</span>
+          <span style="color:#00d9ff">■ 空泡率 (%)</span>
+          <span style="color:#ffd24d">■ 氙-135 濃度 (%)</span>
+        </div>
+        <canvas id="chartCanvas" width="540" height="125"></canvas>
+      </div>
+
+      <div class="skala-crt mono">
+        <div style="font-size:11px; font-weight:bold; margin-bottom:4px; display:flex; justify-content:space-between;">
+          <span>ЭВМ «СКАЛА» | 堆芯計算機監控終端</span>
+          <span id="skalaStatus">ONLINE</span>
+        </div>
+        <div class="skala-stats">
+          <div>反應性儲備 (ORM): <span id="valOrm">26.8 支</span></div>
+          <div>空泡率 (Void): <span id="valVoid">15.2 %</span></div>
+          <div>水溫 / 沸點: <span id="valWaterTemp">280 / 284°C</span></div>
+          <div>衰變餘熱: <span id="valDecay">192 MW</span></div>
+          <div>氙-135 毒化: <span id="valXenon">52.0 %</span></div>
+          <div>分離器水位: <span id="valLevel">100 %</span></div>
+          <div>場內輻射: <span id="valRad">0.02 mR/h</span></div>
+        </div>
+        <div class="skala-log" id="skalaLog"></div>
+      </div>
+    </section>
+
+    <section class="soviet-panel col-controls">
+      <div class="panel-title">
+        <span>ПУЛЬТ УПРАВЛЕНИЯ | 反應堆操作台</span>
+        <span class="mono">СУЗ / ГЦН</span>
+      </div>
+
+      <div class="control-section">
+        <h3>
+          <span>控制棒群位置 СУЗ</span>
+          <span class="mono" style="font-size:10px; color:#ffbb33;">橙區=РР石墨端頭擠水升功區</span>
+        </h3>
+
+        <div class="rod-control-row">
+          <div>
+            <div class="slider-label">
+              <span>РР 手動控制棒 (頂部下插 0→7m)</span>
+              <span class="mono" id="lblRR">2.75 m</span>
+            </div>
+            <input type="range" id="sliderRR" min="0" max="7" step="0.05" value="2.75">
+          </div>
+          <div class="selsyn-bar" title="0m=全抽出, 7m=全插入; 橙色=石墨置換段">
+            <div class="selsyn-tip-zone"></div>
+            <div class="selsyn-rod" id="barRR" style="height:39%"></div>
+          </div>
+        </div>
+
+        <div class="rod-control-row">
+          <div>
+            <div class="slider-label">
+              <span>УСП 短控制棒 (底部上插 0→7m, 無端頭)</span>
+              <span class="mono" id="lblUSP">1.20 m</span>
+            </div>
+            <input type="range" id="sliderUSP" min="0" max="7" step="0.05" value="1.2">
+          </div>
+          <div class="selsyn-bar" title="從反應堆底部由下往上插入，不隨 АЗ-5 連動">
+            <div class="selsyn-rod-bottom" id="barUSP" style="height:17%"></div>
+          </div>
+        </div>
+
+        <div class="rod-control-row" style="margin-bottom:4px;">
+          <div>
+            <div class="slider-label">
+              <span>АР 自動功率調節棒 (線性穩功 0→7m)</span>
+              <span class="mono" id="lblAR">2.00 m</span>
+            </div>
+            <input type="range" id="sliderAR" min="0" max="7" step="0.05" value="2.0">
+          </div>
+          <div class="selsyn-bar">
+            <div class="selsyn-rod-linear" id="barAR" style="height:29%"></div>
+          </div>
+        </div>
+
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:6px; font-size:11px;">
+          <label style="cursor:pointer; display:flex; align-items:center; gap:4px;">
+            <input type="checkbox" id="chkAutoReg" checked>
+            啟用 АР 自動穩功率
+          </label>
+          <div style="display:flex; align-items:center; gap:4px;">
+            <span>目標(MW):</span>
+            <input type="number" id="targetPower" value="3200" min="10" max="3500" step="50"
+              style="width:65px; background:#101512; color:#4be884; border:1px solid #485950; padding:2px 4px;" class="mono">
+          </div>
+        </div>
+      </div>
+
+      <div class="control-section">
+        <h3>
+          <span>主循環泵 ГЦН (4組雙聯泵) 與熱力迴路</span>
+          <span class="mono" id="lblActivePumps">4 / 4 運行</span>
+        </h3>
+        <div class="pump-grid">
+          <button class="pump-btn active" id="pump0" onclick="togglePump(0)"><div class="led"></div>ГЦН-1</button>
+          <button class="pump-btn active" id="pump1" onclick="togglePump(1)"><div class="led"></div>ГЦН-2</button>
+          <button class="pump-btn active" id="pump2" onclick="togglePump(2)"><div class="led"></div>ГЦН-3</button>
+          <button class="pump-btn active" id="pump3" onclick="togglePump(3)"><div class="led"></div>ГЦН-4</button>
+        </div>
+
+        <div class="slider-label">
+          <span>給水調節閥 (維持分離器水位與冷卻過冷度)</span>
+          <span class="mono" id="lblFeed">100%</span>
+        </div>
+        <input type="range" id="sliderFeed" min="0" max="120" step="1" value="100">
+
+        <div class="slider-label" style="margin-top:6px;">
+          <span>渦輪機進汽閥 (控壓與發電負荷)</span>
+          <span class="mono" id="lblTurbine">80%</span>
+        </div>
+        <input type="range" id="sliderTurbine" min="0" max="120" step="1" value="80">
+      </div>
+
+      <div class="az5-module">
+        <div style="font-size:11px; line-height:1.45;">
+          <strong style="color:#ff8080; font-size:13px; display:block;">АЗ-5 緊急停機 (SCRAM)</strong>
+          點擊保護蓋掀開後按下按鈕，РР/АР 以 0.4 m/s 插入堆芯（底部 УСП 不受連動）。<br>
+          <span style="color:#ffd166;">注意：若 РР 全抽出 (&lt;0.8m) 且堆芯空泡高，下插初期石墨端頭將擠掉底部水柱引發正突波！</span>
+          <div style="margin-top:5px;">
+            <button class="btn" id="btnResetAZ5" onclick="resetAZ5()" style="font-size:11px; padding:2px 7px;">解除 АЗ-5 鎖定</button>
+          </div>
+        </div>
+
+        <div class="az5-housing">
+          <button class="az5-button" id="btnAZ5" onclick="triggerAZ5()">АЗ-5</button>
+          <div class="az5-cover" id="az5Cover" onclick="openAZ5Cover()">掀開保護蓋</div>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <!-- 多人發電比賽設定與結算彈窗 -->
+  <div class="modal-backdrop" id="compModal">
+    <div class="modal-card">
+      <h2 style="color:#ffd24d;">🏆 車諾比全廠發電錦標賽 (Соцсоревнование)</h2>
+
+      <div id="compSetupArea">
+        <p style="font-size:12px; color:#b7ccc0; margin-top:0;">
+          計分公式：<code>累積發電量 (MWh) × 100</code>。全程無紅燈違規額外 <strong>+15% 安全獎金</strong>；若反應堆炸毀則直接淘汰記為 <strong>0 分</strong>！
+        </p>
+
+        <div class="form-row">
+          <label>比賽模式</label>
+          <select class="form-control" id="compModeSelect" onchange="toggleCompSetupFields()">
+            <option value="online">🌐 線上開房即時對戰（輸入房間名，2～8 人跨電腦／GitHub Pages 同步開賽）</option>
+            <option value="ai">🤖 1～4號機組 AI 廠長即時競速（單人立即可玩）</option>
+            <option value="hotseat">👥 本機多人輪流錦標賽（2～4 位朋友同機輪流操盤）</option>
+            <option value="ghost">📋 朋友「戰報挑戰碼」幽靈對戰（非同步 PK 好友紀錄）</option>
+          </select>
+        </div>
+
+        <div class="form-row" style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+          <div>
+            <label>起跑初始狀態</label>
+            <select class="form-control" id="compPresetSelect">
+              <option value="normal">正常滿載 (3200 MW — 拚超載控壓極限)</option>
+              <option value="startup">熱待機啟動 (4.5 MPa — 拚快速升載併網)</option>
+              <option value="fresh">全新從 0 啟動 (25°C — 拚首次臨界煮沸)</option>
+              <option value="1986">1986.04.26 實驗前 (200 MW 高氙毒 — 地獄搶救賽)</option>
+            </select>
+          </div>
+          <div>
+            <label>單局比賽時間</label>
+            <select class="form-control" id="compDurationSelect">
+              <option value="60">60 秒（快節奏衝刺）</option>
+              <option value="90" selected>90 秒（標準錦標賽）</option>
+              <option value="120">120 秒（耐力與穩態賽）</option>
+              <option value="180">180 秒（適合從 0 啟動賽）</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <label>您的名稱 / 機組稱號</label>
+          <input type="text" class="form-control" id="compPlayerName" value="4號機組長" maxlength="16">
+        </div>
+
+        <!-- 🌐 線上開房即時對戰大廳 (WebRTC P2P via Trystero) -->
+        <div id="onlineRoomBox" class="lobby-box">
+          <div style="display:flex; gap:6px; align-items:flex-end; flex-wrap:wrap;">
+            <div style="flex:1; min-width:160px;">
+              <label style="font-size:11px; color:#8fdba8;">房間名稱 (輸入相同房名即可跨裝置連線，上限 8 人)</label>
+              <input type="text" class="form-control mono" id="onlineRoomInput" value="CHERNOBYL-86" maxlength="24">
+            </div>
+            <button class="btn active" id="btnJoinRoom" onclick="joinOnlineRoom()">🔌 加入 / 建立房間</button>
+            <button class="btn" id="btnLeaveRoom" onclick="leaveOnlineRoom()" style="display:none;">🚪 離開房間</button>
+            <button class="btn" onclick="copyInviteLink()" title="複製帶有房間代碼的網址給朋友">🔗 複製邀請連結</button>
+          </div>
+
+          <div id="onlineStatusText" class="mono" style="font-size:11px; color:#ffd24d; margin-top:8px;">
+            尚未連線至線上房間。請輸入房間名稱並點擊「加入 / 建立房間」。
+          </div>
+
+          <div id="onlineLobbyList" class="lobby-players"></div>
+
+          <div id="onlineStartRow" style="display:none; justify-content:space-between; align-items:center; margin-top:8px; padding-top:8px; border-top:1px dashed #2d4a3a; flex-wrap:wrap; gap:8px;">
+            <span style="font-size:11px; color:#9ecbb0;">所有房間內玩家已就緒？按下後全體將同步重置並同時開始倒數！</span>
+            <button class="btn btn-gold" onclick="triggerOnlineSyncStart()">🚀 全體同步鳴槍開賽！</button>
+          </div>
+        </div>
+
+        <div class="form-row" id="hotseatNamesBox" style="display:none;">
+          <label>參賽玩家名單（用逗號分隔，2～4人）</label>
+          <input type="text" class="form-control" id="hotseatNames" value="阿基莫夫, 托普圖諾夫, 迪亞特洛夫">
+        </div>
+
+        <div class="form-row" id="ghostInputBox" style="display:none;">
+          <label>貼上朋友的戰報挑戰碼（空白則純計分產生您的挑戰碼）</label>
+          <input type="text" class="form-control mono" id="ghostCodeInput" placeholder="例如：CH4|normal|90|26.40|1|3036|小明">
+        </div>
+
+        <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:14px;">
+          <button class="btn" onclick="closeCompModal()">關閉</button>
+          <button class="btn btn-gold" id="btnLocalStart" style="display:none;" onclick="startCompetition()">🚀 立即鳴槍開賽！</button>
+        </div>
+      </div>
+
+      <div id="compResultArea" style="display:none;">
+        <div id="compResultSummary" style="font-size:13px; margin-bottom:10px;"></div>
+        <table class="result-table mono" id="compResultTable"></table>
+
+        <div id="shareCodeBox" style="background:#0f1713; border:1px solid #3c5446; padding:8px; border-radius:4px; margin:10px 0;">
+          <div style="font-size:11px; color:#8fdba8; margin-bottom:4px;">📋 本局「戰報挑戰碼」（也可複製傳給沒在線上的朋友挑戰你的紀錄）：</div>
+          <div style="display:flex; gap:6px;">
+            <input type="text" class="form-control mono" id="compShareCode" readonly style="font-size:11px;">
+            <button class="btn active" onclick="copyShareCode()" style="white-space:nowrap;">複製代碼</button>
+          </div>
+        </div>
+
+        <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:12px;">
+          <button class="btn btn-gold" id="btnNextHotseat" style="display:none;" onclick="startNextHotseatPlayer()">▶ 換下一位選手上場</button>
+          <button class="btn btn-gold" id="btnOnlineRematch" style="display:none;" onclick="triggerOnlineSyncStart()">🔄 同房全體再賽一局</button>
+          <button class="btn" onclick="resetCompToSetup()">返回大廳設定</button>
+          <button class="btn active" onclick="closeCompModal()">回到控制室</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 操作指南彈窗 -->
+  <div class="modal-backdrop" id="helpModal">
+    <div class="modal-card">
+      <h2>БЩУ-4 操作與 GitHub Pages 線上多人連線說明</h2>
+      <ul>
+        <li><strong>🌐 線上開房即時對戰（支援 GitHub Pages，2～8 人）</strong>：
+          <br>① 點擊上方 <code>🏆 多人發電比賽</code> → 選擇「線上開房即時對戰」。
+          <br>② 輸入房間名稱（或直接點 <code>🔗 複製邀請連結</code> 傳給朋友），點擊 <code>🔌 加入 / 建立房間</code>。
+          <br>③ 看到所有人出現在房間名單後，任一人按下 <code>🚀 全體同步鳴槍開賽！</code>，全員反應堆將同步開賽，畫面上會即時顯示大家的電功率、累積 MWh 與炸機通報！
+          <br>*(註：本機測試時開兩個普通分頁即可互相連線；若於公司／學校極嚴格防火牆下 P2P 握手失敗，建議改用手機熱點或居家 Wi-Fi。)*
+        </li>
+        <li><strong>🔊 警示音效</strong>：點擊上方 <code>🔊 音效</code> 開啟蘇聯號角、蓋格計數器與沸騰轟鳴；可按 <code>🔇 КВИТ.</code> 暫時消音。</li>
+      </ul>
+      <div style="text-align:right; margin-top:12px;">
+        <button class="btn active" onclick="toggleHelp()">關閉手冊</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+const state = {
+  fissionPower: 3008,
+  decayHeat: 192,
+  power: 3200,
+  electric: 1000,
+  precursors: 3008,
+  reactivity: 0,
+  pressure: 6.86,
+  coolantTemp: 280,
+  satTemp: 283.5,
+  drumLevel: 100,
+  cavitating: false,
+  fuelTemp: 710,
+  graphiteTemp: 560,
+  coolantFlow: 39200,
+  voidFraction: 0.15,
+  xenon: 0.52,
+  iodine: 1.0,
+  radiation: 0.02,
+  orm: 26.8,
+  totalMWh: 0,
+
+  rodRR: 2.75,
+  rodUSP: 1.20,
+  rodAR: 2.00,
+  targetRR: 2.75,
+  targetUSP: 1.20,
+  targetAR: 2.00,
+  autoReg: true,
+  targetPower: 3200,
+
+  pumps: [true, true, true, true],
+  feedValve: 100,
+  turbineValve: 80,
+  az5Active: false,
+  az5CoverOpen: false,
+
+  simTime: 0,
+  simSpeed: 1,
+  exploded: false,
+  explosionFlash: 0,
+  coreView: 'power',
+  hoveredChannel: null,
+  audioEnabled: false,
+  alarmAcked: false,
+};
+
+/* ============================================================================
+ *  多人發電比賽系統 (支援 Trystero WebRTC 2~8人線上開房 + AI / 輪流 / 幽靈碼)
+ * ============================================================================ */
+const comp = {
+  active: false,
+  mode: 'online',      // 'online' | 'ai' | 'hotseat' | 'ghost'
+  preset: 'normal',
+  duration: 90,
+  elapsed: 0,
+  humanMWh: 0,
+  humanRedCount: 0,
+  humanName: '4號機組長',
+  competitors: [],
+  hotseatQueue: [],
+  hotseatIdx: 0,
+  hotseatResults: [],
+  ghostData: null
+};
+
+const online = {
+  connected: false,
+  connecting: false,
+  room: null,
+  roomName: '',
+  myId: null,
+  userTel: null,
+  matchState: null,
+  evtAction: null,
+  lastMatchId: null,
+  telTimer: 0,
+  remoteExplodedNotified: new Set(),
+  toastTimer: null
+};
+
+function showRemoteToast(msg) {
+  const el = document.getElementById('remoteToast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(online.toastTimer);
+  online.toastTimer = setTimeout(() => el.classList.remove('show'), 4500);
+}
+
+async function joinOnlineRoom() {
+  const roomInput = document.getElementById('onlineRoomInput').value.trim();
+  const roomName = (roomInput || 'CHERNOBYL-86').toUpperCase();
+  document.getElementById('onlineRoomInput').value = roomName;
+  comp.humanName = document.getElementById('compPlayerName').value.trim() || '4號機組長';
+
+  if (online.connecting) return;
+  online.connecting = true;
+
+  const statusEl = document.getElementById('onlineStatusText');
+  statusEl.style.color = '#ffd24d';
+  statusEl.textContent = `⏳ 正在透過無伺服器 P2P 節點連線至房間 [${roomName}] ...`;
+
+  try {
+    if (online.room) {
+      try { await online.room.leave(); } catch (_) {}
+      online.room = null;
+    }
+
+    const { joinRoom } = await import('https://esm.run/trystero');
+    const room = joinRoom({
+      appId: 'chernobyl-bshu4-sim-2026',
+      identity: 'none',
+      maxUsers: 8
+    }, roomName);
+
+    online.room = room;
+    online.roomName = roomName;
+
+    const selfInfo = await room.getSelf();
+    online.myId = selfInfo.userId;
+
+    const userTel = room.makeUserState('telemetry', {
+      name: comp.humanName,
+      electric: state.electric,
+      power: state.power,
+      mwh: 0,
+      redCount: 0,
+      exploded: state.exploded,
+      score: 0
+    });
+    const matchState = room.makeState('match', null);
+    const evtAction = room.makeAction('event');
+
+    online.userTel = userTel;
+    online.matchState = matchState;
+    online.evtAction = evtAction;
+    online.connected = true;
+    online.connecting = false;
+
+    document.getElementById('btnJoinRoom').style.display = 'none';
+    document.getElementById('btnLeaveRoom').style.display = 'inline-block';
+    document.getElementById('onlineStartRow').style.display = 'flex';
+
+    // 更新大廳玩家清單 & 即時對戰數據
+    const refreshRoster = () => {
+      const all = userTel.getAll();
+      const entries = Object.entries(all);
+      const count = entries.length;
+      statusEl.style.color = '#5ce091';
+      statusEl.textContent = `🟢 已連線房間 [${roomName}] | 目前在線：${count} / 8 人 (可隨時按「全體同步開賽」)`;
+
+      const lobbyList = document.getElementById('onlineLobbyList');
+      lobbyList.innerHTML = entries.map(([uid, data]) => {
+        if (!data) return '';
+        const isSelf = uid === online.myId;
+        return `<span class="player-pill ${isSelf ? 'self' : ''}">${isSelf ? '★ ' : '● '}${escapeHtml(data.name || '機組')}${isSelf ? ' (你)' : ''}</span>`;
+      }).join('');
+
+      if (comp.active && comp.mode === 'online') {
+        syncOnlineCompetitorsList(all);
+      }
+    };
+
+    userTel.onChange(refreshRoster, { replay: true });
+
+    room.onUserJoin(({ userId }) => {
+      playSkalaChime(true);
+      refreshRoster();
+    });
+
+    room.onUserLeave(({ userId }) => {
+      refreshRoster();
+    });
+
+    room.onError(err => {
+      statusEl.style.color = '#ff7a7a';
+      statusEl.textContent = `⚠ 連線提示：${err?.message || err}`;
+    });
+
+    // 監聽房內「同步開賽」指令
+    matchState.onChange((next) => {
+      if (!next || next.phase !== 'running') return;
+      if (next.matchId === online.lastMatchId) return;
+      // 避免太久以前殘留的過期開賽狀態觸發
+      if (Date.now() - next.startEpoch > (next.duration + 15) * 1000) return;
+
+      online.lastMatchId = next.matchId;
+      comp.mode = 'online';
+      comp.preset = next.preset;
+      comp.duration = next.duration;
+      comp.humanName = document.getElementById('compPlayerName').value.trim() || '4號機組長';
+      online.remoteExplodedNotified.clear();
+
+      document.getElementById('compModeSelect').value = 'online';
+      document.getElementById('compPresetSelect').value = next.preset;
+      document.getElementById('compDurationSelect').value = String(next.duration);
+
+      beginCompetitionRound();
+      closeCompModal();
+      showRemoteToast(`🚀 [${next.hostName}] 已發起全體同步開賽！`);
+      addLog(`🌐 線上房間 [${online.roomName}] 全體同步開賽！起跑狀態：${next.preset}`, 'gov');
+    }, { replay: true });
+
+    // 監聽遠端炸機 / 重要事件廣播
+    evtAction.onMessage((data, { userId }) => {
+      if (!data || userId === online.myId) return;
+      if (data.type === 'exploded') {
+        const key = `${online.lastMatchId}_${userId}`;
+        if (!online.remoteExplodedNotified.has(key)) {
+          online.remoteExplodedNotified.add(key);
+          const msg = `💥 遠端警報：[${data.name}] 的反應堆已發生大爆炸，淘汰出局！`;
+          showRemoteToast(msg);
+          addLog(msg, 'crit');
+          if (state.audioEnabled) playKlaxonPulse(0.28, true);
+        }
+      }
+    });
+
+    refreshRoster();
+    addLog(`🌐 已連線至線上對戰房間 [${roomName}]`, 'gov');
+  } catch (err) {
+    online.connecting = false;
+    online.connected = false;
+    statusEl.style.color = '#ff7a7a';
+    statusEl.textContent = `✖ 連線失敗：${err.message || err}（請確認網路暢通；離線單機請切換「AI 競速」或「本機輪流」模式）`;
+  }
+}
+
+async function leaveOnlineRoom() {
+  if (online.room) {
+    try { await online.room.leave(); } catch (_) {}
+  }
+  online.room = null;
+  online.connected = false;
+  online.userTel = null;
+  online.matchState = null;
+  online.evtAction = null;
+  document.getElementById('btnJoinRoom').style.display = 'inline-block';
+  document.getElementById('btnLeaveRoom').style.display = 'none';
+  document.getElementById('onlineStartRow').style.display = 'none';
+  document.getElementById('onlineLobbyList').innerHTML = '';
+  document.getElementById('onlineStatusText').style.color = '#ffd24d';
+  document.getElementById('onlineStatusText').textContent = '已離開線上房間。';
+}
+
+function triggerOnlineSyncStart() {
+  if (!online.connected || !online.matchState) {
+    alert('請先加入線上房間！');
+    return;
+  }
+  const preset = document.getElementById('compPresetSelect').value;
+  const duration = parseInt(document.getElementById('compDurationSelect').value, 10) || 90;
+  const myName = document.getElementById('compPlayerName').value.trim() || '4號機組長';
+  online.matchState.set({
+    phase: 'running',
+    preset,
+    duration,
+    startEpoch: Date.now(),
+    hostId: online.myId,
+    hostName: myName,
+    matchId: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`
+  });
+}
+
+function copyInviteLink() {
+  const roomName = (document.getElementById('onlineRoomInput').value.trim() || 'CHERNOBYL-86').toUpperCase();
+  const baseUrl = window.location.href.split('#')[0];
+  const url = `${baseUrl}#room=${encodeURIComponent(roomName)}`;
+  navigator.clipboard?.writeText(url);
+  showRemoteToast(`🔗 已複製房間 [${roomName}] 邀請連結！`);
+}
+
+function escapeHtml(str) {
+  return String(str).replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s]));
+}
+
+function syncOnlineCompetitorsList(allTel) {
+  const list = [];
+  const human = comp.competitors.find(c => c.id === 'human');
+  if (human) list.push(human);
+
+  Object.entries(allTel).forEach(([uid, data]) => {
+    if (!data || uid === online.myId) return;
+    list.push({
+      id: 'net_' + uid,
+      name: data.name || '連線機組',
+      isHuman: false,
+      isRemote: true,
+      electric: data.electric || 0,
+      power: data.power || 0,
+      mwh: data.mwh || 0,
+      redCount: data.redCount || 0,
+      exploded: !!data.exploded,
+      score: data.score || 0
+    });
+  });
+  comp.competitors = list;
+}
+
+function openCompModal() {
+  document.getElementById('compSetupArea').style.display = comp.active ? 'none' : 'block';
+  document.getElementById('compResultArea').style.display = comp.active ? 'block' : 'none';
+  if (comp.active) renderCompResult(false);
+  else toggleCompSetupFields();
+  document.getElementById('compModal').classList.add('show');
+}
+
+function closeCompModal() {
+  document.getElementById('compModal').classList.remove('show');
+}
+
+function toggleCompSetupFields() {
+  const mode = document.getElementById('compModeSelect').value;
+  document.getElementById('onlineRoomBox').style.display = mode === 'online' ? 'block' : 'none';
+  document.getElementById('hotseatNamesBox').style.display = mode === 'hotseat' ? 'block' : 'none';
+  document.getElementById('ghostInputBox').style.display = mode === 'ghost' ? 'block' : 'none';
+  document.getElementById('btnLocalStart').style.display = mode === 'online' ? 'none' : 'inline-block';
+}
+
+function resetCompToSetup() {
+  comp.active = false;
+  document.getElementById('compBanner').classList.remove('show');
+  document.getElementById('compSetupArea').style.display = 'block';
+  document.getElementById('compResultArea').style.display = 'none';
+  toggleCompSetupFields();
+}
+
+function startCompetition() {
+  comp.mode = document.getElementById('compModeSelect').value;
+  if (comp.mode === 'online') {
+    triggerOnlineSyncStart();
+    return;
+  }
+  comp.preset = document.getElementById('compPresetSelect').value;
+  comp.duration = parseInt(document.getElementById('compDurationSelect').value, 10) || 90;
+  comp.humanName = document.getElementById('compPlayerName').value.trim() || '4號機組長';
+  comp.hotseatResults = [];
+  comp.ghostData = null;
+
+  if (comp.mode === 'hotseat') {
+    const raw = document.getElementById('hotseatNames').value;
+    comp.hotseatQueue = raw.split(/[,，]/).map(s => s.trim()).filter(Boolean).slice(0, 4);
+    if (comp.hotseatQueue.length < 2) comp.hotseatQueue = ['玩家1', '玩家2'];
+    comp.hotseatIdx = 0;
+    comp.humanName = comp.hotseatQueue[0];
+  } else if (comp.mode === 'ghost') {
+    const code = document.getElementById('ghostCodeInput').value.trim();
+    if (code.startsWith('CH4|')) {
+      const parts = code.split('|');
+      if (parts.length >= 7) {
+        comp.preset = parts[1];
+        comp.duration = parseInt(parts[2], 10) || 90;
+        comp.ghostData = {
+          mwh: parseFloat(parts[3]) || 0,
+          exploded: parts[4] === '1',
+          score: parseInt(parts[5], 10) || 0,
+          name: parts.slice(6).join('|')
+        };
+      }
+    }
+  }
+
+  beginCompetitionRound();
+  closeCompModal();
+}
+
+function beginCompetitionRound() {
+  comp.active = true;
+  comp.elapsed = 0;
+  comp.humanMWh = 0;
+  comp.humanRedCount = 0;
+  comp.competitors = [];
+
+  loadPreset(comp.preset);
+  state.simSpeed = 1;
+  document.getElementById('btnSpeed').textContent = '時間倍率: 1x';
+
+  comp.competitors.push({
+    id: 'human',
+    name: comp.humanName,
+    isHuman: true,
+    electric: state.electric,
+    power: state.power,
+    mwh: 0,
+    redCount: 0,
+    exploded: false,
+    score: 0
+  });
+
+  if (comp.mode === 'online' && online.connected && online.userTel) {
+    online.userTel.set({
+      name: comp.humanName,
+      electric: state.electric,
+      power: state.power,
+      mwh: 0,
+      redCount: 0,
+      exploded: false,
+      score: 0
+    });
+    syncOnlineCompetitorsList(online.userTel.getAll());
+  } else if (comp.mode === 'ai') {
+    comp.competitors.push(
+      { id: 'ai1', name: '1號機 (老派穩健)', style: 'steady', electric: state.electric, power: state.power, mwh: 0, redCount: 0, exploded: false, score: 0, targetElec: 1025 },
+      { id: 'ai2', name: '2號機 (超載狂魔)', style: 'aggressive', electric: state.electric, power: state.power, mwh: 0, redCount: 0, exploded: false, score: 0, targetElec: 1095 },
+      { id: 'ai3', name: '3號機 (保守安全)', style: 'cautious', electric: state.electric, power: state.power, mwh: 0, redCount: 0, exploded: false, score: 0, targetElec: 970 }
+    );
+  } else if (comp.mode === 'ghost' && comp.ghostData) {
+    comp.competitors.push({
+      id: 'ghost', name: `[幽靈] ${comp.ghostData.name}`, isGhost: true,
+      electric: 0, power: 0, mwh: 0, redCount: 0, exploded: false, score: 0
+    });
+  } else if (comp.mode === 'hotseat') {
+    comp.hotseatResults.forEach((r, i) => {
+      comp.competitors.push({
+        id: 'done_' + i, name: `[已完賽] ${r.name}`, isPast: true,
+        electric: 0, power: 0, mwh: r.mwh, redCount: r.redCount, exploded: r.exploded, score: r.score
+      });
+    });
+  }
+
+  document.getElementById('compBanner').classList.add('show');
+  addLog(`🏆 發電大賽開始！選手 [${comp.humanName}] 限時 ${comp.duration} 秒衝刺！`, 'gov');
+  playSkalaChime(true);
+}
+
+function calcCompScore(mwh, redCount, exploded) {
+  if (exploded) return 0;
+  const base = mwh * 100;
+  const bonus = redCount === 0 ? 1.15 : 1.0;
+  return Math.round(base * bonus);
+}
+
+function stepCompetition(dt, dtReal) {
+  if (!comp.active) return;
+
+  // 線上模式採用真實牆上時間倒數，確保多人公平同步
+  const stepDt = comp.mode === 'online' ? Math.min(0.1, dtReal) : dt;
+  comp.elapsed += stepDt;
+
+  const human = comp.competitors.find(c => c.id === 'human');
+  if (human && !human.exploded) {
+    if (state.exploded) {
+      human.exploded = true;
+      human.electric = 0;
+      human.power = 0;
+      human.score = 0;
+      if (comp.mode === 'online' && online.connected) {
+        online.userTel?.set({
+          name: comp.humanName, electric: 0, power: 0, mwh: human.mwh,
+          redCount: human.redCount, exploded: true, score: 0
+        });
+        online.evtAction?.send({ type: 'exploded', name: comp.humanName, time: comp.elapsed });
+      } else {
+        finishCompetitionRound();
+        return;
+      }
+    } else {
+      const anyRed = state.power > 3360 || state.reactivity >= 0.65 || state.pressure > 7.8 ||
+        state.fuelTemp > 1500 || state.cavitating || state.orm < 15;
+      if (anyRed) comp.humanRedCount++;
+      comp.humanMWh += (state.electric * dt) / 3600;
+      human.electric = state.electric;
+      human.power = state.power;
+      human.mwh = comp.humanMWh;
+      human.redCount = comp.humanRedCount;
+      human.score = calcCompScore(human.mwh, human.redCount, false);
+    }
+  }
+
+  // 線上廣播自己的即時遙測數據 (~4 Hz)
+  if (comp.mode === 'online' && online.connected && online.userTel && human) {
+    online.telTimer += dtReal;
+    if (online.telTimer >= 0.25) {
+      online.telTimer = 0;
+      online.userTel.set({
+        name: comp.humanName,
+        electric: human.electric,
+        power: human.power,
+        mwh: human.mwh,
+        redCount: human.redCount,
+        exploded: human.exploded,
+        score: human.score
+      });
+    }
+  }
+
+  // 更新 AI 與幽靈對手
+  const frac = Math.min(1, comp.elapsed / comp.duration);
+  comp.competitors.forEach(c => {
+    if (c.isHuman || c.isPast || c.isRemote) return;
+
+    if (c.isGhost && comp.ghostData) {
+      if (comp.ghostData.exploded && frac > 0.72) {
+        c.exploded = true; c.electric = 0; c.score = 0;
+      } else {
+        c.mwh = comp.ghostData.mwh * frac;
+        c.electric = (comp.ghostData.mwh / comp.duration) * 3600;
+        c.score = Math.round(comp.ghostData.score * frac);
+      }
+      return;
+    }
+
+    if (c.exploded) return;
+
+    let ramp = 1.0;
+    if (comp.preset === 'fresh') ramp = Math.max(0, Math.min(1, (comp.elapsed - 16) / 32));
+    else if (comp.preset === 'startup') ramp = Math.max(0, Math.min(1, (comp.elapsed - 6) / 22));
+    else if (comp.preset === '1986') ramp = Math.max(0.06, Math.min(1, comp.elapsed / 28));
+
+    const jitter = Math.sin(comp.elapsed * 0.9 + c.targetElec) * 14;
+    c.electric = Math.max(0, (c.targetElec + jitter) * ramp);
+    c.power = c.electric * 3.2;
+    c.mwh += (c.electric * dt) / 3600;
+
+    if (c.style === 'aggressive') {
+      if (ramp > 0.85 && Math.random() < dt * 0.15) c.redCount++;
+      const explodeRisk = comp.preset === '1986' ? 0.012 : 0.0045;
+      if (comp.elapsed > 22 && Math.random() < explodeRisk * dt) {
+        c.exploded = true; c.electric = 0; c.score = 0;
+        addLog(`競賽快報：${c.name} 因超載沸騰發生堆芯事故，淘汰出局！`, 'crit');
+        return;
+      }
+    }
+    c.score = calcCompScore(c.mwh, c.redCount, false);
+  });
+
+  if (comp.elapsed >= comp.duration) {
+    finishCompetitionRound();
+  }
+}
+
+function finishCompetitionRound() {
+  comp.active = false;
+  const human = comp.competitors.find(c => c.id === 'human');
+  if (comp.mode === 'hotseat' && human) {
+    comp.hotseatResults.push({
+      name: human.name, mwh: human.mwh, redCount: human.redCount,
+      exploded: human.exploded, score: human.score
+    });
+  }
+  playMissionSuccess();
+  renderCompResult(true);
+  document.getElementById('compModal').classList.add('show');
+}
+
+function endCompetitionEarly() { finishCompetitionRound(); }
+
+function renderCompResult(isFinal) {
+  document.getElementById('compSetupArea').style.display = 'none';
+  document.getElementById('compResultArea').style.display = 'block';
+
+  const sorted = [...comp.competitors].sort((a, b) => b.score - a.score);
+  const human = comp.competitors.find(c => c.id === 'human');
+  const winner = sorted[0];
+
+  const isMoreHotseat = comp.mode === 'hotseat' && isFinal && (comp.hotseatIdx + 1 < comp.hotseatQueue.length);
+  document.getElementById('btnNextHotseat').style.display = isMoreHotseat ? 'inline-block' : 'none';
+  document.getElementById('btnOnlineRematch').style.display = (comp.mode === 'online' && online.connected && isFinal) ? 'inline-block' : 'none';
+
+  const summaryEl = document.getElementById('compResultSummary');
+  if (isMoreHotseat) {
+    const nextName = comp.hotseatQueue[comp.hotseatIdx + 1];
+    summaryEl.innerHTML = `<strong>${escapeHtml(human.name)}</strong> 回合結束！得分：<strong style="color:#ffd24d;">${human.score} 分</strong>。下一位準備上場的是：<strong style="color:#5ce091;">${escapeHtml(nextName)}</strong>`;
+  } else {
+    summaryEl.innerHTML = isFinal
+      ? `🏁 <strong>比賽結束！</strong> 冠軍是 <strong style="color:#ffd24d;">${escapeHtml(winner.name)}</strong>（總分 ${winner.score} 分）！`
+      : `⏳ 比賽進行中（尚餘 ${Math.max(0, comp.duration - comp.elapsed).toFixed(0)} 秒）`;
+  }
+
+  let rows = `<tr><th>名次</th><th>選手 / 機組</th><th>即時出力</th><th>發電量</th><th>安全狀態</th><th>總積分</th></tr>`;
+  sorted.forEach((c, idx) => {
+    const st = c.exploded ? '<span style="color:#ff5555;">✖ 炸機淘汰</span>' :
+      (c.redCount === 0 ? '<span style="color:#5ce091;">★ 無違規 (+15%)</span>' : `<span style="color:#ffbb33;">紅燈 ${c.redCount} 次</span>`);
+    const hl = c.isHuman ? 'style="background:rgba(75,232,132,0.12);"' : '';
+    const pwrNow = c.exploded ? '💥' : `${(c.electric || 0).toFixed(0)} MWe`;
+    rows += `<tr ${hl}><td>#${idx + 1}</td><td>${escapeHtml(c.name)}</td><td>${pwrNow}</td><td>${c.mwh.toFixed(2)} MWh</td><td>${st}</td><td><strong>${c.score}</strong></td></tr>`;
+  });
+  document.getElementById('compResultTable').innerHTML = rows;
+
+  if (human) {
+    const code = `CH4|${comp.preset}|${comp.duration}|${human.mwh.toFixed(2)}|${human.exploded ? 1 : 0}|${human.score}|${human.name}`;
+    document.getElementById('compShareCode').value = code;
+  }
+}
+
+function startNextHotseatPlayer() {
+  comp.hotseatIdx++;
+  comp.humanName = comp.hotseatQueue[comp.hotseatIdx];
+  beginCompetitionRound();
+  closeCompModal();
+}
+
+function copyShareCode() {
+  const inp = document.getElementById('compShareCode');
+  inp.select();
+  navigator.clipboard?.writeText(inp.value);
+  addLog('已複製戰報挑戰碼！', 'gov');
+}
+
+function updateCompUI() {
+  if (!comp.active) return;
+  const rem = Math.max(0, comp.duration - comp.elapsed);
+  document.getElementById('compTimer').textContent = `剩餘: ${rem.toFixed(0)}s`;
+  const modeLabel = comp.mode === 'online'
+    ? `🌐 線上房間 [${online.roomName}] (${comp.competitors.length}/8人)`
+    : (comp.mode === 'ai' ? 'AI 競速' : (comp.mode === 'hotseat' ? `本機輪流 (${comp.hotseatIdx + 1}/${comp.hotseatQueue.length})` : '幽靈對戰'));
+  document.getElementById('compRoundInfo').textContent = `${modeLabel} | 選手: ${comp.humanName}`;
+
+  const sorted = [...comp.competitors].sort((a, b) => b.score - a.score);
+  const topScore = Math.max(100, sorted[0]?.score || 100);
+  const board = document.getElementById('compLeaderboard');
+  board.innerHTML = sorted.map((c, idx) => {
+    const cls = `comp-card ${c.isHuman ? 'is-human' : ''} ${c.exploded ? 'is-dead' : ''}`;
+    const barW = Math.min(100, (c.score / topScore) * 100);
+    const statusStr = c.exploded ? '💥 炸毀淘汰' : `${(c.electric || 0).toFixed(0)} MWe / ${(c.power || 0).toFixed(0)} MWt`;
+    return `
+      <div class="${cls}">
+        <div class="comp-card-top">
+          <span>#${idx + 1} ${escapeHtml(c.name)}</span>
+          <span class="mono" style="color:#ffd24d;">${c.score} 分</span>
+        </div>
+        <div class="mono" style="display:flex; justify-content:space-between; color:#b6c9be;">
+          <span>${statusStr}</span>
+          <span>${c.mwh.toFixed(2)} MWh ${c.redCount === 0 && !c.exploded ? '★' : ''}</span>
+        </div>
+        <div class="comp-mini-bar"><div class="comp-mini-fill" style="width:${barW.toFixed(1)}%; background:${c.exploded ? '#cc3333' : (c.isHuman ? '#4be884' : '#4da6ff')};"></div></div>
+      </div>
+    `;
+  }).join('');
+}
+
+/* ============================================================================
+ *  蘇聯國家指標任務系統 (MISSIONS)
+ * ============================================================================ */
+const MISSIONS = [
+  {
+    id: 'm1', code: 'Госплан-01', title: '指標 01：基輔工業區早高峰保供電網',
+    desc: '基輔電網負荷驟增！請將電功率維持在 950 ~ 1030 MWe 之間，累積輸出 10.00 MWh 電能（不可觸發超功/超壓紅燈）。',
+    preset: 'normal', timeLimit: 90, targetValue: 10.0, unit: 'MWh', medal: '★ 電網保供先進獎狀',
+    evaluate: (dt, mState) => {
+      const ok = !state.exploded && state.electric >= 950 && state.electric <= 1030 && state.power <= 3360 && state.pressure <= 7.8;
+      if (ok) mState.progress += (state.electric * dt) / 3600;
+      return { done: mState.progress >= 10.0, statusHint: ok ? '穩定輸送電力中' : '請調整功率至 950~1030 MWe' };
+    }
+  },
+  {
+    id: 'm2', code: 'Соцсоревнование-02', title: '指標 02：五一勞動節超額發電競賽',
+    desc: '莫斯科要求展現蘇維埃技術優越性！請將電功率拉升至 ≥ 1040 MWe 並穩定維持 25 秒（熱功率需 ≤ 3360 MWt、壓力 ≤ 7.8 MPa）。',
+    preset: 'normal', timeLimit: 100, targetValue: 25.0, unit: '秒', medal: '★ 勞動紅旗獎章',
+    evaluate: (dt, mState) => {
+      const ok = !state.exploded && state.electric >= 1040 && state.power <= 3360 && state.pressure <= 7.8;
+      if (ok) mState.progress += dt; else mState.progress = Math.max(0, mState.progress - dt * 0.25);
+      return { done: mState.progress >= 25.0, statusHint: ok ? '超額輸出達標計時中!' : '設目標功率 3320 MWt、進汽閥 79%、給水 105%' };
+    }
+  },
+  {
+    id: 'm3', code: 'Киевэнерго-03', title: '指標 03：1986.04.25 夜間調峰降載待機',
+    desc: '基輔調度員命令延緩停機測試以供應夜間工廠用電。請將電功率降至 450 ~ 550 MWe（熱功率設 1600 MWt、進汽閥 40%、給水 50%）並維持 30 秒。',
+    preset: 'normal', timeLimit: 120, targetValue: 30.0, unit: '秒', medal: '★ 優秀電網調度員',
+    evaluate: (dt, mState) => {
+      const ok = !state.exploded && state.electric >= 450 && state.electric <= 550;
+      if (ok) mState.progress += dt;
+      return { done: mState.progress >= 30.0, statusHint: ok ? '半載調峰穩定計時中' : '目標熱功率設 1600 MWt、渦輪進汽閥降至 40%' };
+    }
+  },
+  {
+    id: 'm4', code: 'Тест-1986-04', title: '指標 04：4月26日凌晨 渦輪機惰轉安全測試',
+    desc: '階段1：維持熱功率 200 ~ 700 MWt 穩定 20 秒；階段2：按下 АЗ-5 使熱功率降至 < 50 MWt 且堆芯不爆炸！(保持足夠泵循環與給水壓低空泡即可安全停機)',
+    preset: '1986', timeLimit: 150, targetValue: 25.0, unit: '階段進度', medal: '★ 核安全英雄勳章',
+    evaluate: (dt, mState) => {
+      if (state.exploded) return { done: false, statusHint: '堆芯損毀！' };
+      if (!mState.phase2) {
+        const ok = state.power >= 200 && state.power <= 700;
+        if (ok) mState.progress = Math.min(20.0, mState.progress + dt);
+        if (mState.progress >= 20.0) {
+          mState.phase2 = true;
+          addLog('調度通知：實驗穩態數據採集完成！請立即掀蓋按下 АЗ-5 安全停機！', 'gov');
+          playSkalaChime(true);
+        }
+        return { done: false, statusHint: ok ? '階段1: 低功率測試維持中' : '階段1: 請維持熱功率 200~700 MWt' };
+      } else {
+        if (state.az5Active && state.power < 50) { mState.progress = 25.0; return { done: true, statusHint: '安全停機達成！' }; }
+        mState.progress = 20.0 + (state.az5Active ? 2.5 : 0);
+        return { done: false, statusHint: state.az5Active ? '階段2: 等待控制棒全插與衰變熱回落' : '階段2: 請立即按 АЗ-5 停機！' };
+      }
+    }
+  },
+  {
+    id: 'm5', code: 'Аварийный пуск-05', title: '指標 05：熱待機緊急升載與併網支援',
+    desc: '3號機組故障跳機！請從「熱待機啟動 (4.5 MPa)」抽出 РР 控制棒，在限時內將電功率拉升至 ≥ 800 MWe 並穩定併網 15 秒（建議可開 3x 倍率）。',
+    preset: 'startup', timeLimit: 150, targetValue: 15.0, unit: '秒', medal: '★ 蘇聯能源先鋒獎章',
+    evaluate: (dt, mState) => {
+      const ok = !state.exploded && state.electric >= 800 && state.power <= 3360;
+      if (ok) mState.progress += dt;
+      return { done: mState.progress >= 15.0, statusHint: ok ? '併網滿載穩定中!' : '抽 РР 升溫至 6.8 MPa 後按比例開閥發電' };
+    }
+  },
+  {
+    id: 'm6', code: 'Госкомиссия-06', title: '指標 06：全新4號機組首次裝料從 0 啟機驗收',
+    desc: '反應堆剛建造完成（25°C、0.10 MPa、0 MW、全棒插入）！請啟動水泵、抽棒達首次臨界、將冷水煮沸蓄壓並成功併網 ≥ 500 MWe 維持 15 秒（可開 3x/10x 加速）。',
+    preset: 'fresh', timeLimit: 240, targetValue: 15.0, unit: '秒', medal: '★ 國家驗收委員會特等獎章',
+    evaluate: (dt, mState) => {
+      const ok = !state.exploded && state.electric >= 500 && state.power <= 3360;
+      if (ok) mState.progress += dt;
+      let hint = '開泵並抽出 УСП/РР 達首次臨界 (ρ≈+0.35%)';
+      if (state.power >= 50 && state.pressure < 4.5) hint = `正在加熱煮水與蓄壓 (${state.coolantTemp.toFixed(0)}°C / ${state.pressure.toFixed(2)} MPa)`;
+      else if (state.pressure >= 4.5 && state.electric < 500) hint = '壓力已建立！拉高熱功率並同步打開進汽閥與給水閥';
+      else if (ok) hint = '全新機組併網試運轉達標計時中!';
+      return { done: mState.progress >= 15.0, statusHint: hint };
+    }
+  }
+];
+
+const missionState = {
+  currentIdx: 0, elapsed: 0, progress: 0, phase2: false,
+  status: 'active', statusHint: '', completedIds: new Set(), medals: []
+};
+
+function initMissionSelector() {
+  const sel = document.getElementById('missionSelect');
+  sel.innerHTML = '';
+  MISSIONS.forEach((m, idx) => {
+    const opt = document.createElement('option');
+    opt.value = idx;
+    opt.textContent = `${m.code} | ${m.title.replace(/^指標 \d+：/, '')}`;
+    sel.appendChild(opt);
+  });
+  startMission(0, false);
+}
+
+function selectMission(idxStr) { startMission(parseInt(idxStr, 10), false); }
+
+function startMission(idx, loadSuggestedPreset = false) {
+  missionState.currentIdx = idx;
+  missionState.elapsed = 0;
+  missionState.progress = 0;
+  missionState.phase2 = false;
+  missionState.status = 'active';
+  missionState.statusHint = '';
+  document.getElementById('missionSelect').value = idx;
+  const m = MISSIONS[idx];
+  if (loadSuggestedPreset) loadPreset(m.preset);
+  addLog(`莫斯科調度電報 [${m.code}]：${m.title}`, 'gov');
+  updateMissionUI();
+}
+
+function prepareMissionEnvironment() { startMission(missionState.currentIdx, true); }
+function restartCurrentMission() {
+  const needReset = state.exploded || state.az5Active;
+  startMission(missionState.currentIdx, needReset);
+}
+
+function stepMission(dt) {
+  const m = MISSIONS[missionState.currentIdx];
+  if (missionState.status !== 'active') return;
+  if (state.exploded) {
+    missionState.status = 'failed';
+    missionState.statusHint = '重大核事故：任務失敗';
+    updateMissionUI();
+    return;
+  }
+  missionState.elapsed += dt;
+  const res = m.evaluate(dt, missionState);
+  missionState.statusHint = res.statusHint;
+  if (res.done) {
+    missionState.status = 'passed';
+    if (!missionState.completedIds.has(m.id)) {
+      missionState.completedIds.add(m.id);
+      missionState.medals.push(m.medal);
+    }
+    addLog(`★ 指標達成 [${m.code}]！蘇聯能源部授予：${m.medal}`, 'gov');
+    playMissionSuccess();
+  } else if (missionState.elapsed >= m.timeLimit) {
+    missionState.status = 'failed';
+    addLog(`⚠ 指標超時失敗 [${m.code}]：未在規定時間內滿足電網調度要求！`, 'crit');
+    playKlaxonPulse(0.32, true);
+  }
+}
+
+function updateMissionUI() {
+  const m = MISSIONS[missionState.currentIdx];
+  document.getElementById('missionTitle').textContent = `${m.title}`;
+  document.getElementById('missionDesc').textContent = m.desc;
+  const pct = Math.min(100, Math.max(0, (missionState.progress / m.targetValue) * 100));
+  document.getElementById('missionBarFill').style.width = `${pct.toFixed(1)}%`;
+  const rem = Math.max(0, m.timeLimit - missionState.elapsed);
+  document.getElementById('missionMetrics').textContent =
+    `${missionState.progress.toFixed(1)}/${m.targetValue} ${m.unit} | 剩餘: ${rem.toFixed(0)}s`;
+
+  const pill = document.getElementById('missionStatusPill');
+  pill.className = 'mission-status-pill';
+  if (missionState.status === 'passed') {
+    pill.classList.add('pass');
+    pill.textContent = '★ 指標達成！可切換下一任務';
+  } else if (missionState.status === 'failed') {
+    pill.classList.add('fail');
+    pill.textContent = '✖ 未達標 (點擊套用起始狀態或重試)';
+  } else {
+    pill.textContent = missionState.statusHint || '執行中';
+  }
+
+  document.getElementById('lblTotalMWh').textContent = `${state.totalMWh.toFixed(2)} MWh`;
+  document.getElementById('lblCompletedCount').textContent = `${missionState.completedIds.size} / ${MISSIONS.length}`;
+
+  const cnt = missionState.completedIds.size;
+  let rank = '見習操作員 (Стажёр)';
+  if (state.exploded) rank = '事故審查中 (Под следствием)';
+  else if (cnt >= 6) rank = '蘇聯核能總設計師 (Академик)';
+  else if (cnt >= 4) rank = '社會主義勞動英雄 (Герой)';
+  else if (cnt >= 2) rank = '值班主任 (Начальник смены)';
+  else if (cnt >= 1) rank = '高級工程師 (Ст. инженер)';
+  document.getElementById('lblRank').textContent = rank;
+
+  const medalsRow = document.getElementById('medalsRow');
+  medalsRow.innerHTML = missionState.medals.length === 0
+    ? '<span style="opacity:0.7;">榮譽紀錄：尚無勳章</span>'
+    : missionState.medals.map(md => `<span class="medal-chip">${md}</span>`).join('');
+}
+
+const channels = [];
+(function initChannels() {
+  const R = 8.3;
+  let id = 1;
+  for (let y = -8; y <= 8; y++) {
+    for (let x = -8; x <= 8; x++) {
+      const dist = Math.hypot(x, y);
+      if (dist <= R) {
+        const isRod = ((Math.abs(x) % 3 === 1) && (Math.abs(y) % 3 === 1));
+        const isUSP = isRod && ((x + y) % 2 === 0);
+        const radialFactor = Math.max(0.35, Math.cos((dist / (R + 1.2)) * (Math.PI / 2)));
+        channels.push({
+          id: id++, gx: x, gy: y, dist, radialFactor, isRod, isUSP,
+          noise: 0.92 + Math.random() * 0.16,
+          localPower: 1, localTemp: 700, localVoid: 0.15, localXenon: 0.52, ruptured: false
+        });
+      }
+    }
+  }
+})();
+
+const bubbles = Array.from({ length: 55 }, () => ({
+  x: Math.random(), y: Math.random(),
+  speed: 0.3 + Math.random() * 0.7, size: 1.5 + Math.random() * 2.5
+}));
+
+const chartHistory = { power: [], pressure: [], void: [], xenon: [] };
+const MAX_CHART_POINTS = 180;
+let lastAlarmState = {};
+
+function addLog(msg, level = 'normal') {
+  const logEl = document.getElementById('skalaLog');
+  const t = formatTime(state.simTime);
+  const div = document.createElement('div');
+  if (level === 'warn') div.className = 'log-warn';
+  if (level === 'crit') div.className = 'log-crit';
+  if (level === 'gov') div.className = 'log-gov';
+  div.textContent = `[${t}] ${msg}`;
+  logEl.prepend(div);
+  while (logEl.children.length > 50) logEl.removeChild(logEl.lastChild);
+}
+
+function formatTime(sec) {
+  const s = Math.floor(sec % 60).toString().padStart(2, '0');
+  const m = Math.floor((sec / 60) % 60).toString().padStart(2, '0');
+  const h = Math.floor(sec / 3600).toString().padStart(2, '0');
+  return `${h}:${m}:${s}`;
+}
+
+/* ============================================================================
+ *  車諾比 БЩУ-4 聲學模擬引擎 (Web Audio API)
+ * ============================================================================ */
+let audioCtx = null, masterGain = null, noiseBuffer = null;
+let humOsc1 = null, humOsc2 = null, humGain = null, rumbleSrc = null, rumbleGain = null;
+let alarmTimer = 0;
+
+function initAudioGraph() {
+  if (audioCtx) return;
+  const AC = window.AudioContext || window.webkitAudioContext;
+  audioCtx = new AC();
+
+  const comp = audioCtx.createDynamicsCompressor();
+  comp.threshold.value = -14;
+  comp.ratio.value = 6;
+
+  masterGain = audioCtx.createGain();
+  masterGain.gain.value = 0;
+  masterGain.connect(comp);
+  comp.connect(audioCtx.destination);
+
+  noiseBuffer = audioCtx.createBuffer(1, audioCtx.sampleRate * 2, audioCtx.sampleRate);
+  const data = noiseBuffer.getChannelData(0);
+  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+
+  humGain = audioCtx.createGain();
+  humGain.gain.value = 0;
+  humOsc1 = audioCtx.createOscillator(); humOsc1.type = 'sine'; humOsc1.frequency.value = 50;
+  humOsc2 = audioCtx.createOscillator(); humOsc2.type = 'triangle'; humOsc2.frequency.value = 100;
+  const humFilter = audioCtx.createBiquadFilter(); humFilter.type = 'lowpass'; humFilter.frequency.value = 160;
+  humOsc1.connect(humFilter); humOsc2.connect(humFilter); humFilter.connect(humGain); humGain.connect(masterGain);
+  humOsc1.start(); humOsc2.start();
+
+  rumbleGain = audioCtx.createGain();
+  rumbleGain.gain.value = 0;
+  rumbleSrc = audioCtx.createBufferSource(); rumbleSrc.buffer = noiseBuffer; rumbleSrc.loop = true;
+  const rumbleFilter = audioCtx.createBiquadFilter(); rumbleFilter.type = 'lowpass'; rumbleFilter.frequency.value = 95;
+  rumbleSrc.connect(rumbleFilter); rumbleFilter.connect(rumbleGain); rumbleGain.connect(masterGain);
+  rumbleSrc.start();
+}
+
+function ensureAudio() {
+  if (!state.audioEnabled) return false;
+  initAudioGraph();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  return true;
+}
+
+function toggleAudio() {
+  state.audioEnabled = !state.audioEnabled;
+  const btn = document.getElementById('btnAudio');
+  btn.textContent = `🔊 音效: ${state.audioEnabled ? '開' : '關'}`;
+  btn.classList.toggle('active', state.audioEnabled);
+
+  if (state.audioEnabled) {
+    ensureAudio();
+    masterGain.gain.setTargetAtTime(0.75, audioCtx.currentTime, 0.05);
+    playRelayClick(1.0);
+  } else if (masterGain && audioCtx) {
+    masterGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.04);
+  }
+}
+
+function acknowledgeAlarms() {
+  state.alarmAcked = true;
+  if (state.audioEnabled) playRelayClick(0.8);
+  addLog('操作員已按下 КВИТ. 警報消音確認', 'normal');
+}
+
+function playRelayClick(pitchMult = 1.0) {
+  if (!ensureAudio()) return;
+  const t = audioCtx.currentTime;
+  const src = audioCtx.createBufferSource(); src.buffer = noiseBuffer;
+  const bp = audioCtx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1400 * pitchMult; bp.Q.value = 2.5;
+  const g = audioCtx.createGain(); g.gain.setValueAtTime(0.18, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.022);
+  src.connect(bp); bp.connect(g); g.connect(masterGain);
+  src.start(t); src.stop(t + 0.025);
+}
+
+function playGeigerClick() {
+  if (!ensureAudio()) return;
+  const t = audioCtx.currentTime;
+  const src = audioCtx.createBufferSource(); src.buffer = noiseBuffer;
+  const bp = audioCtx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2800 + Math.random() * 900; bp.Q.value = 3.5;
+  const g = audioCtx.createGain(); g.gain.setValueAtTime(0.09, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.004);
+  src.connect(bp); bp.connect(g); g.connect(masterGain);
+  src.start(t); src.stop(t + 0.005);
+}
+
+function playSkalaChime(upward = false) {
+  if (!ensureAudio()) return;
+  const t = audioCtx.currentTime;
+  const freqs = upward ? [620, 880] : [860, 610];
+  freqs.forEach((f, i) => {
+    const osc = audioCtx.createOscillator(); osc.type = 'triangle'; osc.frequency.value = f;
+    const lp = audioCtx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1800;
+    const g = audioCtx.createGain();
+    g.gain.setValueAtTime(0.001, t + i * 0.11);
+    g.gain.linearRampToValueAtTime(0.14, t + i * 0.11 + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.001, t + i * 0.11 + 0.12);
+    osc.connect(lp); lp.connect(g); g.connect(masterGain);
+    osc.start(t + i * 0.11); osc.stop(t + i * 0.11 + 0.13);
+  });
+}
+
+function playKlaxonPulse(dur = 0.34, urgent = false) {
+  if (!ensureAudio()) return;
+  const t = audioCtx.currentTime;
+  const osc1 = audioCtx.createOscillator(); osc1.type = 'sawtooth'; osc1.frequency.value = urgent ? 245 : 185;
+  const osc2 = audioCtx.createOscillator(); osc2.type = 'square'; osc2.frequency.value = urgent ? 368 : 247;
+  const mod = audioCtx.createOscillator(); mod.type = 'sine'; mod.frequency.value = 42;
+  const modGain = audioCtx.createGain(); modGain.gain.value = 0.06;
+  const lp = audioCtx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = urgent ? 1550 : 1050;
+  const mainG = audioCtx.createGain();
+  mainG.gain.setValueAtTime(0.001, t);
+  mainG.gain.linearRampToValueAtTime(urgent ? 0.15 : 0.11, t + 0.02);
+  mainG.gain.setValueAtTime(urgent ? 0.14 : 0.10, t + dur - 0.04);
+  mainG.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  mod.connect(modGain); modGain.connect(mainG.gain);
+  osc1.connect(lp); osc2.connect(lp); lp.connect(mainG); mainG.connect(masterGain);
+  osc1.start(t); osc2.start(t); mod.start(t);
+  osc1.stop(t + dur + 0.02); osc2.stop(t + dur + 0.02); mod.stop(t + dur + 0.02);
+}
+
+function playAZ5Siren() {
+  if (!ensureAudio()) return;
+  const t = audioCtx.currentTime;
+  const thud = audioCtx.createOscillator();
+  const thudG = audioCtx.createGain();
+  thud.frequency.setValueAtTime(110, t); thud.frequency.exponentialRampToValueAtTime(38, t + 0.18);
+  thudG.gain.setValueAtTime(0.28, t); thudG.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
+  thud.connect(thudG); thudG.connect(masterGain); thud.start(t); thud.stop(t + 0.21);
+
+  const siren = audioCtx.createOscillator(); siren.type = 'sawtooth';
+  const sirenSub = audioCtx.createOscillator(); sirenSub.type = 'triangle';
+  siren.frequency.setValueAtTime(290, t); siren.frequency.exponentialRampToValueAtTime(640, t + 0.85);
+  siren.frequency.setValueAtTime(640, t + 1.4); siren.frequency.exponentialRampToValueAtTime(480, t + 2.7);
+  sirenSub.frequency.setValueAtTime(145, t); sirenSub.frequency.exponentialRampToValueAtTime(320, t + 0.85);
+  sirenSub.frequency.setValueAtTime(320, t + 1.4); sirenSub.frequency.exponentialRampToValueAtTime(240, t + 2.7);
+
+  const lp = audioCtx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1350;
+  const g = audioCtx.createGain();
+  g.gain.setValueAtTime(0.001, t); g.gain.linearRampToValueAtTime(0.18, t + 0.15);
+  g.gain.setValueAtTime(0.16, t + 2.0); g.gain.exponentialRampToValueAtTime(0.001, t + 2.8);
+  siren.connect(lp); sirenSub.connect(lp); lp.connect(g); g.connect(masterGain);
+  siren.start(t); sirenSub.start(t); siren.stop(t + 2.85); sirenSub.stop(t + 2.85);
+}
+
+function playMissionSuccess() {
+  if (!ensureAudio()) return;
+  [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+    const t = audioCtx.currentTime + i * 0.11;
+    const osc = audioCtx.createOscillator(); osc.type = 'triangle'; osc.frequency.value = f;
+    const g = audioCtx.createGain(); g.gain.setValueAtTime(0.12, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+    osc.connect(g); g.connect(masterGain); osc.start(t); osc.stop(t + 0.2);
+  });
+}
+
+function playChernobylExplosion() {
+  if (!ensureAudio()) return;
+  const triggerBlast = (delaySec, durSec, subFreqStart, vol) => {
+    const t = audioCtx.currentTime + delaySec;
+    const sub = audioCtx.createOscillator(); sub.type = 'sine';
+    sub.frequency.setValueAtTime(subFreqStart, t); sub.frequency.exponentialRampToValueAtTime(22, t + durSec * 0.7);
+    const subG = audioCtx.createGain(); subG.gain.setValueAtTime(vol * 1.1, t); subG.gain.exponentialRampToValueAtTime(0.001, t + durSec);
+    sub.connect(subG); subG.connect(masterGain); sub.start(t); sub.stop(t + durSec + 0.05);
+
+    const src = audioCtx.createBufferSource(); src.buffer = noiseBuffer; src.loop = true;
+    const lp = audioCtx.createBiquadFilter(); lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(900, t); lp.frequency.exponentialRampToValueAtTime(140, t + durSec);
+    const ng = audioCtx.createGain(); ng.gain.setValueAtTime(vol, t); ng.gain.exponentialRampToValueAtTime(0.001, t + durSec);
+    src.connect(lp); lp.connect(ng); ng.connect(masterGain); src.start(t); src.stop(t + durSec + 0.05);
+  };
+  triggerBlast(0.0, 1.5, 95, 0.55);
+  triggerBlast(1.9, 2.8, 72, 0.72);
+}
+
+function updateContinuousAudio(dtReal) {
+  if (!state.audioEnabled || !audioCtx || !humGain || !rumbleGain) return;
+  const flowFactor = state.pumps.filter(Boolean).length / 4;
+  const elecFactor = state.electric / 1000;
+  const targetHum = state.exploded ? 0.01 : Math.min(0.06, 0.01 + flowFactor * 0.025 + elecFactor * 0.02);
+  humGain.gain.setTargetAtTime(targetHum, audioCtx.currentTime, 0.15);
+
+  const boilStress = Math.max(0, (state.voidFraction - 0.14) * 2.2) + Math.max(0, (state.power - 3350) / 8000);
+  const targetRumble = state.exploded ? 0.05 : Math.min(0.28, boilStress * 0.18);
+  rumbleGain.gain.setTargetAtTime(targetRumble, audioCtx.currentTime, 0.12);
+
+  const clickRate = state.exploded ? 38 : Math.min(28, state.radiation * 2.5 + 0.25);
+  const pClick = clickRate * dtReal;
+  const maxPerFrame = state.exploded ? 2 : 1;
+  for (let i = 0; i < maxPerFrame; i++) {
+    if (Math.random() < pClick / maxPerFrame) playGeigerClick();
+  }
+}
+
+/* ============================================================================
+ *  控制操作
+ * ============================================================================ */
+function togglePump(idx) {
+  if (state.exploded) return;
+  state.pumps[idx] = !state.pumps[idx];
+  document.getElementById(`pump${idx}`).classList.toggle('active', state.pumps[idx]);
+  const activeCount = state.pumps.filter(Boolean).length;
+  document.getElementById('lblActivePumps').textContent = `${activeCount} / 4 運行`;
+  addLog(`ГЦН-${idx + 1} 主循環泵已${state.pumps[idx] ? '啟動' : '切斷'} (運行中: ${activeCount}/4)`,
+    activeCount < 3 ? 'warn' : 'normal');
+  playRelayClick(state.pumps[idx] ? 1.15 : 0.75);
+}
+
+function openAZ5Cover() {
+  state.az5CoverOpen = !state.az5CoverOpen;
+  document.getElementById('az5Cover').classList.toggle('open', state.az5CoverOpen);
+  playRelayClick(1.4);
+}
+
+function triggerAZ5() {
+  if (state.exploded) return;
+  if (!state.az5CoverOpen) { openAZ5Cover(); return; }
+  state.az5Active = true;
+  state.autoReg = false;
+  document.getElementById('chkAutoReg').checked = false;
+  document.getElementById('btnAZ5').classList.add('pressed');
+  addLog('АЗ-5 緊急停機按鈕已按下！頂部 РР/АР 開始以 0.4 m/s 下插 (底部 УСП 保持原位)', 'crit');
+  playAZ5Siren();
+}
+
+function resetAZ5() {
+  if (state.exploded) return;
+  state.az5Active = false;
+  state.az5CoverOpen = false;
+  document.getElementById('az5Cover').classList.remove('open');
+  document.getElementById('btnAZ5').classList.remove('pressed');
+  addLog('АЗ-5 緊急停機訊號已復位', 'normal');
+  playRelayClick(1.0);
+}
+
+function cycleSpeed() {
+  if (comp.active && comp.mode === 'online') {
+    showRemoteToast('線上同步比賽中，時間倍率已鎖定為 1x');
+    return;
+  }
+  const speeds = [1, 3, 10];
+  const idx = (speeds.indexOf(state.simSpeed) + 1) % speeds.length;
+  state.simSpeed = speeds[idx];
+  document.getElementById('btnSpeed').textContent = `時間倍率: ${state.simSpeed}x`;
+  playRelayClick(1.1);
+}
+
+function setCoreView(view, btnEl) {
+  state.coreView = view;
+  document.querySelectorAll('.view-tab').forEach(b => b.classList.remove('active'));
+  btnEl.classList.add('active');
+  playRelayClick(1.25);
+}
+
+function toggleHelp() { document.getElementById('helpModal').classList.toggle('show'); }
+
+function loadPreset(mode) {
+  state.exploded = false;
+  state.explosionFlash = 0;
+  state.az5Active = false;
+  state.az5CoverOpen = false;
+  state.cavitating = false;
+  state.alarmAcked = false;
+  lastAlarmState = {};
+
+  document.getElementById('meltdownBanner').classList.remove('show');
+  document.getElementById('mainConsole').classList.remove('shaking');
+  document.getElementById('az5Cover').classList.remove('open');
+  document.getElementById('btnAZ5').classList.remove('pressed');
+  channels.forEach(c => { c.ruptured = false; });
+
+  document.querySelectorAll('.top-header .btn').forEach(b => {
+    if (['btnFresh', 'btnNormal', 'btnStartup', 'btn1986'].includes(b.id)) b.classList.remove('active');
+  });
+
+  if (mode === 'fresh') {
+    document.getElementById('btnFresh').classList.add('active');
+    Object.assign(state, {
+      fissionPower: 0.005, decayHeat: 0, power: 0.005, electric: 0, precursors: 0.005,
+      pressure: 0.10, coolantTemp: 25, satTemp: 100, drumLevel: 100,
+      fuelTemp: 25, graphiteTemp: 25, coolantFlow: 450,
+      voidFraction: 0.0, xenon: 0.0, iodine: 0.0,
+      rodRR: 7.00, targetRR: 7.00, rodUSP: 7.00, targetUSP: 7.00, rodAR: 7.00, targetAR: 7.00,
+      autoReg: false, targetPower: 2800, pumps: [false, false, false, false],
+      feedValve: 0, turbineValve: 0, radiation: 0.01
+    });
+    addLog('載入情境：全新機組從 0 啟動 (25°C / 0.10 MPa / 0 MW / 全棒插入 / 0 氙毒)', 'normal');
+  } else if (mode === 'normal') {
+    document.getElementById('btnNormal').classList.add('active');
+    Object.assign(state, {
+      fissionPower: 3008, decayHeat: 192, power: 3200, electric: 1000, precursors: 3008,
+      pressure: 6.86, coolantTemp: 280, satTemp: 283.5, drumLevel: 100,
+      fuelTemp: 710, graphiteTemp: 560, coolantFlow: 39200,
+      voidFraction: 0.15, xenon: 0.52, iodine: 1.0,
+      rodRR: 2.75, targetRR: 2.75, rodUSP: 1.20, targetUSP: 1.20, rodAR: 2.00, targetAR: 2.00,
+      autoReg: true, targetPower: 3200, pumps: [true, true, true, true],
+      feedValve: 100, turbineValve: 80, radiation: 0.02
+    });
+    addLog('載入情境：額定滿載穩定運行 (3200 МВт, Xe/I 平衡)', 'normal');
+  } else if (mode === 'startup') {
+    document.getElementById('btnStartup').classList.add('active');
+    Object.assign(state, {
+      fissionPower: 14, decayHeat: 1, power: 15, electric: 0, precursors: 14,
+      pressure: 4.5, coolantTemp: 248, satTemp: 255, drumLevel: 100,
+      fuelTemp: 280, graphiteTemp: 270, coolantFlow: 29400,
+      voidFraction: 0.01, xenon: 0.02, iodine: 0.02,
+      rodRR: 5.00, targetRR: 5.00, rodUSP: 3.50, targetUSP: 3.50, rodAR: 4.00, targetAR: 4.00,
+      autoReg: false, targetPower: 2800, pumps: [true, true, true, false],
+      feedValve: 5, turbineValve: 0, radiation: 0.01
+    });
+    addLog('載入情境：熱待機啟動 (4.5 MPa / 進汽閥已關死蓄壓，抽 РР 至 ~2.7m 升溫)', 'normal');
+  } else if (mode === '1986') {
+    document.getElementById('btn1986').classList.add('active');
+    Object.assign(state, {
+      fissionPower: 187, decayHeat: 13, power: 200, electric: 60, precursors: 187,
+      pressure: 6.3, coolantTemp: 272, satTemp: 278, drumLevel: 95,
+      fuelTemp: 335, graphiteTemp: 410, coolantFlow: 29400,
+      voidFraction: 0.04, xenon: 0.96, iodine: 0.85,
+      rodRR: 0.40, targetRR: 0.40, rodUSP: 2.40, targetUSP: 2.40, rodAR: 1.50, targetAR: 1.50,
+      autoReg: true, targetPower: 200, pumps: [true, true, true, false],
+      feedValve: 10, turbineValve: 5, radiation: 0.03
+    });
+    addLog('警告：1986.04.26 01:22 實驗前狀態 — РР 幾乎全抽出(0.4m)、嚴重氙中毒、ORM 僅 ~5 支！', 'crit');
+  }
+
+  syncControlUI();
+  playRelayClick(0.95);
+}
+
+function syncControlUI() {
+  document.getElementById('sliderRR').value = state.targetRR;
+  document.getElementById('sliderUSP').value = state.targetUSP;
+  document.getElementById('sliderAR').value = state.targetAR;
+  document.getElementById('chkAutoReg').checked = state.autoReg;
+  document.getElementById('targetPower').value = state.targetPower;
+  document.getElementById('sliderFeed').value = state.feedValve;
+  document.getElementById('lblFeed').textContent = `${state.feedValve}%`;
+  document.getElementById('sliderTurbine').value = state.turbineValve;
+  document.getElementById('lblTurbine').textContent = `${state.turbineValve}%`;
+  state.pumps.forEach((on, i) => {
+    document.getElementById(`pump${i}`).classList.toggle('active', on);
+  });
+  const activeCount = state.pumps.filter(Boolean).length;
+  document.getElementById('lblActivePumps').textContent = `${activeCount} / 4 運行`;
+}
+
+document.getElementById('sliderRR').addEventListener('input', e => {
+  if (!state.az5Active && !state.exploded) state.targetRR = parseFloat(e.target.value);
+});
+document.getElementById('sliderUSP').addEventListener('input', e => {
+  if (!state.exploded) state.targetUSP = parseFloat(e.target.value);
+});
+document.getElementById('sliderAR').addEventListener('input', e => {
+  if (!state.az5Active && !state.autoReg && !state.exploded) state.targetAR = parseFloat(e.target.value);
+});
+document.getElementById('chkAutoReg').addEventListener('change', e => { state.autoReg = e.target.checked; playRelayClick(1.1); });
+document.getElementById('targetPower').addEventListener('change', e => {
+  state.targetPower = Math.max(10, Math.min(3600, parseFloat(e.target.value) || 3200));
+});
+document.getElementById('sliderFeed').addEventListener('input', e => {
+  state.feedValve = parseFloat(e.target.value);
+  document.getElementById('lblFeed').textContent = `${state.feedValve}%`;
+});
+document.getElementById('sliderTurbine').addEventListener('input', e => {
+  state.turbineValve = parseFloat(e.target.value);
+  document.getElementById('lblTurbine').textContent = `${state.turbineValve}%`;
+});
+
+function stepPhysics(dtReal) {
+  const dt = Math.min(0.1, dtReal) * state.simSpeed;
+  state.simTime += dt;
+
+  if (state.exploded) {
+    state.fissionPower = 0;
+    state.decayHeat = Math.max(0, state.decayHeat * (1 - 0.005 * dt));
+    state.power = state.decayHeat;
+    state.electric = 0;
+    state.pressure = Math.max(0.1, state.pressure * 0.95);
+    state.satTemp = 100 * Math.pow(Math.max(0.08, state.pressure) / 0.1013, 0.247);
+    state.fuelTemp = Math.max(900, state.fuelTemp - dt * 15);
+    state.radiation = 18500 + Math.sin(state.simTime * 5) * 400;
+    state.explosionFlash = Math.max(0, state.explosionFlash - dtReal * 1.2);
+    updateChannels(dt);
+    stepMission(dt);
+    stepCompetition(dt, dtReal);
+    return;
+  }
+
+  const move = (curr, tgt, spd) => {
+    const diff = tgt - curr;
+    if (Math.abs(diff) < spd * dt) return tgt;
+    return curr + Math.sign(diff) * spd * dt;
+  };
+
+  state.rodUSP = move(state.rodUSP, state.targetUSP, 0.7);
+
+  if (state.az5Active) {
+    const scramSpeed = 0.42;
+    state.rodRR = Math.min(7.0, state.rodRR + scramSpeed * dt);
+    state.rodAR = Math.min(7.0, state.rodAR + scramSpeed * dt);
+    state.targetRR = state.rodRR;
+    state.targetAR = state.rodAR;
+  } else {
+    state.rodRR = move(state.rodRR, state.targetRR, 0.8);
+    if (state.autoReg) {
+      const err = (state.power - state.targetPower) / Math.max(200, state.targetPower);
+      const arChange = Math.max(-0.35, Math.min(0.35, err * 1.2)) * dt;
+      state.rodAR = Math.max(0, Math.min(7.0, state.rodAR + arChange));
+      state.targetAR = state.rodAR;
+    } else {
+      state.rodAR = move(state.rodAR, state.targetAR, 0.8);
+    }
+  }
+
+  state.satTemp = 100 * Math.pow(Math.max(0.08, state.pressure) / 0.1013, 0.247);
+  const boilFraction = Math.max(0, Math.min(1, (state.coolantTemp - (state.satTemp - 35)) / 25));
+
+  const steamGen = (state.power / 3200) * boilFraction;
+  const feedFlow = state.feedValve / 100;
+  state.drumLevel = Math.max(0, Math.min(200, state.drumLevel + (feedFlow - steamGen) * 5.5 * dt));
+
+  const activePumps = state.pumps.filter(Boolean).length;
+  state.cavitating = activePumps > 0 && ((state.satTemp < state.coolantTemp - 6) || state.drumLevel < 22);
+  const pumpEff = state.cavitating ? 0.35 : 1.0;
+
+  const targetFlow = Math.max(450, activePumps * 9800 * pumpEff);
+  state.coolantFlow += (targetFlow - state.coolantFlow) * Math.min(1, dt * 1.8);
+
+  const pumpHeat = activePumps * 8;
+  const ambientLoss = Math.max(0, (state.coolantTemp - 25) * 0.05);
+  const feedCool = feedFlow * Math.max(0, state.coolantTemp - 160) * 0.35;
+  const sensibleHeat = (state.power * (1 - boilFraction * 0.92)) + pumpHeat - ambientLoss - feedCool;
+  state.coolantTemp = Math.max(20, Math.min(state.satTemp + 2, state.coolantTemp + (sensibleHeat / 160) * dt));
+
+  const coolingCapacity = (state.coolantFlow / 40000) * 3400;
+  const heatRatio = state.power / Math.max(100, coolingCapacity);
+  const subcoolDeficit = Math.max(0, (steamGen - feedFlow) * 0.14) + Math.max(0, (60 - state.drumLevel) * 0.004);
+  const pressureEffect = (6.86 - state.pressure) * 0.035;
+
+  const targetVoid = boilFraction * Math.max(0.0, Math.min(1.0, (heatRatio - 0.18) * 0.22 + subcoolDeficit + pressureEffect));
+  state.voidFraction += (targetVoid - state.voidFraction) * Math.min(1, dt * 2.5);
+
+  const targetFuelTemp = state.coolantTemp + (state.power / 3200) * 332 + state.voidFraction * 650;
+  state.fuelTemp += (targetFuelTemp - state.fuelTemp) * Math.min(1, dt * 1.4);
+  state.graphiteTemp += ((state.coolantTemp + (state.power / 3200) * 280) - state.graphiteTemp) * Math.min(1, dt * 0.25);
+
+  const steamFlow = (state.turbineValve / 80) * (state.pressure / 6.86);
+  const dPress = (steamGen - steamFlow) * 1.45 * dt;
+  state.pressure = Math.max(0.10, state.pressure + dPress);
+  if (state.pressure > 7.6 && state.pressure < 10.5) {
+    state.pressure -= (state.pressure - 7.6) * 0.25 * dt;
+  }
+
+  const pressEff = Math.min(1.05, Math.pow(Math.max(0.2, state.pressure) / 6.86, 0.2));
+  const targetElec = (state.power < 40 || state.pressure < 1.5 || boilFraction < 0.3) ? 0 :
+    Math.min(1150, 1000 * steamFlow * pressEff);
+  state.electric += (Math.max(0, targetElec) - state.electric) * Math.min(1, dt * 2.2);
+  state.totalMWh += (state.electric * dt) / 3600;
+
+  const xeScale = 0.018;
+  const normPower = state.power / 3200;
+  const dIodine = (normPower * 1.0 - state.iodine) * xeScale * dt;
+  state.iodine = Math.max(0, Math.min(1.5, state.iodine + dIodine));
+
+  const xeProduction = state.iodine * 1.32;
+  const xeBurnup = state.xenon * normPower * 2.15;
+  const xeDecay = state.xenon * 0.38;
+  state.xenon = Math.max(0, Math.min(1.15, state.xenon + (xeProduction - xeBurnup - xeDecay) * xeScale * dt * 1.4));
+
+  const boronFrac = (m) => Math.max(0, (m - 0.8) / 6.2);
+  const tipDisplace = (m) => (m > 0 && m < 2.2) ? Math.sin((m / 2.2) * Math.PI) : 0;
+
+  const rhoBase = 2.45;
+  const rhoBoronRR = -boronFrac(state.rodRR) * 3.95;
+  const rhoBoronAR = -(state.rodAR / 7.0) * 0.72;
+  const rhoBoronUSP = -(state.rodUSP / 7.0) * 1.15;
+
+  const voidAmp = 0.55 + state.voidFraction * 2.6;
+  const rhoTip = tipDisplace(state.rodRR) * 0.48 * voidAmp;
+
+  const rhoVoid = state.voidFraction * 2.85;
+  const rhoXenon = -state.xenon * 2.15;
+  const rhoDoppler = -(state.fuelTemp - 280) * 0.00045;
+
+  state.reactivity = rhoBase + rhoBoronRR + rhoBoronAR + rhoBoronUSP + rhoTip + rhoVoid + rhoXenon + rhoDoppler;
+  state.orm = Math.max(0, boronFrac(state.rodRR) * 75 + (state.rodUSP / 7) * 12 + (state.rodAR / 7) * 6);
+
+  const beta = 0.0065;
+  const lambda = 0.085;
+  const l_star = 0.0022;
+  const rhoAbs = state.reactivity / 100;
+
+  const subSteps = 12;
+  const subDt = dt / subSteps;
+  for (let i = 0; i < subSteps; i++) {
+    const dP = ((rhoAbs - beta) / l_star) * state.fissionPower + lambda * state.precursors;
+    const dC = (beta / l_star) * state.fissionPower - lambda * state.precursors;
+    state.fissionPower = Math.max(0.005, Math.min(60000, state.fissionPower + dP * subDt));
+    state.precursors = Math.max(0.005, Math.min(60000, state.precursors + dC * subDt));
+  }
+
+  const targetDecay = 0.06 * state.power;
+  const decayRate = targetDecay > state.decayHeat ? 0.08 : 0.008;
+  state.decayHeat += (targetDecay - state.decayHeat) * Math.min(1, dt * decayRate);
+
+  state.power = state.fissionPower + state.decayHeat;
+
+  state.radiation = 0.015 + (state.power > 3600 ? (state.power - 3600) * 0.002 : 0) +
+    (state.fuelTemp > 1800 ? (state.fuelTemp - 1800) * 0.05 : 0);
+
+  if (state.pressure > 12.2 || state.power > 28000 || state.fuelTemp > 2850) {
+    triggerDisaster();
+  }
+
+  updateChannels(dt);
+  stepMission(dt);
+  stepCompetition(dt, dtReal);
+}
+
+function triggerDisaster() {
+  state.exploded = true;
+  state.explosionFlash = 1.0;
+  state.alarmAcked = false;
+  document.getElementById('meltdownBanner').classList.add('show');
+  document.getElementById('mainConsole').classList.add('shaking');
+  setTimeout(() => document.getElementById('mainConsole').classList.remove('shaking'), 2600);
+
+  channels.forEach(c => {
+    if (c.dist < 6.8 || Math.random() < 0.7) c.ruptured = true;
+  });
+
+  addLog('>>> 警報：多組壓力管破裂！蒸氣爆炸發生！ <<<', 'crit');
+  addLog('>>> 上層生物屏蔽層 (СХЕМА Е) 已被掀翻，石墨堆芯暴露燃燒！ <<<', 'crit');
+  playChernobylExplosion();
+}
+
+function updateChannels(dt) {
+  const avgRodDepth = (state.rodRR * 0.65 + state.rodUSP * 0.25 + state.rodAR * 0.10) / 7.0;
+  channels.forEach(c => {
+    if (state.exploded) {
+      c.localPower = c.ruptured ? 0 : 120;
+      c.localTemp = c.ruptured ? 1800 + Math.random() * 800 : 900;
+      c.localVoid = 1.0;
+      return;
+    }
+    const rodSuppress = c.isRod ? (1 - avgRodDepth * 0.42) : 1.0;
+    const targetP = (state.power / 217) * c.radialFactor * 1.45 * c.noise * rodSuppress;
+    c.localPower += (targetP - c.localPower) * Math.min(1, dt * 3);
+    c.localTemp = state.coolantTemp + c.localPower * 29 + state.voidFraction * 520;
+    c.localVoid = Math.max(0, Math.min(1, state.voidFraction * c.radialFactor * 1.35 * c.noise));
+    c.localXenon = Math.max(0, Math.min(1, state.xenon * (1.25 - c.radialFactor * 0.35)));
+  });
+}
+
+function updateAlarms(dtReal) {
+  let newRedTriggered = false;
+  let newAmberTriggered = false;
+
+  const setTile = (id, stateClass) => {
+    const el = document.getElementById(id);
+    el.className = 'tile' + (stateClass ? ' ' + stateClass : '');
+    const prev = lastAlarmState[id] || '';
+    lastAlarmState[id] = stateClass;
+    if (stateClass === 'on-red' && prev !== 'on-red') {
+      newRedTriggered = true;
+      addLog(`警報觸發：${el.childNodes[0].textContent.trim()}`, 'crit');
+    } else if (stateClass === 'on-amber' && prev === '') {
+      newAmberTriggered = true;
+    }
+  };
+
+  setTile('alarm-az5', state.az5Active ? 'on-amber' : '');
+  setTile('alarm-overpower', state.power > 3360 ? 'on-red' : '');
+  setTile('alarm-prompt', state.reactivity >= 0.65 ? 'on-red' : '');
+  setTile('alarm-pressure', state.pressure > 7.8 ? 'on-red' : '');
+  setTile('alarm-lowflow', state.cavitating ? 'on-red' : (state.coolantFlow < 24000 && state.power > 30 ? 'on-amber' : ''));
+  setTile('alarm-level', (state.drumLevel < 55 || state.drumLevel > 155) ? 'on-amber' : '');
+  setTile('alarm-void', state.voidFraction > 0.38 ? 'on-amber' : '');
+  setTile('alarm-xenon', state.xenon > 0.65 ? 'on-amber' : '');
+  setTile('alarm-orm', state.orm < 15 ? 'on-red' : '');
+  setTile('alarm-temp', state.fuelTemp > 1500 ? 'on-red' : '');
+  setTile('alarm-rad', (state.radiation > 1 || state.exploded) ? 'on-red' : '');
+
+  const isPrompt = state.reactivity >= 0.65;
+  const anyRed =
+    state.power > 3360 || isPrompt || state.pressure > 7.8 || state.fuelTemp > 1500 ||
+    state.cavitating || state.orm < 15 || state.radiation > 1 || state.exploded;
+
+  if (newRedTriggered) {
+    state.alarmAcked = false;
+    playRelayClick(1.2);
+  } else if (newAmberTriggered) {
+    playRelayClick(0.95);
+    playSkalaChime(false);
+  }
+
+  if (!anyRed) state.alarmAcked = false;
+
+  if (anyRed && state.audioEnabled && !state.alarmAcked) {
+    alarmTimer += dtReal;
+    const interval = isPrompt ? 0.45 : (state.exploded ? 1.4 : 0.92);
+    if (alarmTimer >= interval) {
+      alarmTimer = 0;
+      playKlaxonPulse(isPrompt ? 0.24 : 0.38, isPrompt || state.exploded);
+    }
+  }
+}
+
+function drawDialGauge(canvasId, value, min, max, dangerStart, labelFormatter) {
+  const canvas = document.getElementById(canvasId);
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width;
+  const h = canvas.height;
+  const cx = w / 2;
+  const cy = h * 0.78;
+  const r = Math.min(w * 0.43, h * 0.68);
+
+  ctx.clearRect(0, 0, w, h);
+
+  ctx.beginPath();
+  ctx.arc(cx, cy, r + 5, Math.PI * 0.92, Math.PI * 2.08);
+  ctx.fillStyle = '#e9e5d5';
+  ctx.fill();
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = '#111';
+  ctx.stroke();
+
+  const startA = Math.PI * 1.05;
+  const endA = Math.PI * 1.95;
+  const span = endA - startA;
+
+  if (dangerStart !== null) {
+    const dFrac = Math.max(0, Math.min(1, (dangerStart - min) / (max - min)));
+    ctx.beginPath();
+    ctx.arc(cx, cy, r - 6, startA + dFrac * span, endA);
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = '#d12626';
+    ctx.stroke();
+  }
+
+  const ticks = 10;
+  for (let i = 0; i <= ticks; i++) {
+    const f = i / ticks;
+    const a = startA + f * span;
+    const inner = i % 2 === 0 ? r - 11 : r - 7;
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(a) * inner, cy + Math.sin(a) * inner);
+    ctx.lineTo(cx + Math.cos(a) * (r - 1), cy + Math.sin(a) * (r - 1));
+    ctx.lineWidth = i % 2 === 0 ? 1.8 : 1;
+    ctx.strokeStyle = '#222';
+    ctx.stroke();
+  }
+
+  ctx.fillStyle = '#222';
+  ctx.font = 'bold 9px monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText(labelFormatter(min), cx - r * 0.72, cy + 12);
+  ctx.fillText(labelFormatter(max), cx + r * 0.72, cy + 12);
+
+  const clamped = Math.max(min, Math.min(max, value));
+  const frac = (clamped - min) / (max - min);
+  const needleA = startA + frac * span;
+
+  ctx.beginPath();
+  ctx.moveTo(cx, cy);
+  ctx.lineTo(cx + Math.cos(needleA) * (r - 5), cy + Math.sin(needleA) * (r - 5));
+  ctx.lineWidth = 2.4;
+  ctx.strokeStyle = value > (dangerStart ?? Infinity) ? '#c91414' : '#111';
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(cx, cy, 5, 0, Math.PI * 2);
+  ctx.fillStyle = '#222';
+  ctx.fill();
+}
+
+function drawCoreMap() {
+  const canvas = document.getElementById('coreCanvas');
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width;
+  const h = canvas.height;
+  const cx = w / 2;
+  const cy = h / 2;
+  const step = w / 19.5;
+
+  ctx.fillStyle = '#0c110e';
+  ctx.fillRect(0, 0, w, h);
+
+  ctx.beginPath();
+  ctx.arc(cx, cy, step * 8.9, 0, Math.PI * 2);
+  ctx.fillStyle = state.exploded ? '#2b0909' : '#141c17';
+  ctx.fill();
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = state.exploded ? '#ff3333' : '#3d4f45';
+  ctx.stroke();
+
+  if (state.exploded) {
+    const grad = ctx.createRadialGradient(cx, cy, 10, cx, cy, step * 8.5);
+    grad.addColorStop(0, `rgba(110, 210, 255, ${0.45 + Math.sin(state.simTime * 12) * 0.15})`);
+    grad.addColorStop(0.6, 'rgba(255, 70, 20, 0.35)');
+    grad.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(cx, cy, step * 8.8, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  channels.forEach(c => {
+    const px = cx + c.gx * step;
+    const py = cy + c.gy * step;
+    const boxSize = step * 0.78;
+
+    let color = '#1e5c35';
+    if (state.exploded && c.ruptured) {
+      color = Math.random() > 0.3 ? '#ff3b1f' : '#99e6ff';
+    } else if (state.coreView === 'power') {
+      const t = Math.min(1, Math.max(0, (c.localTemp - 25) / 1400));
+      if (t < 0.05) color = '#1b3d4a';
+      else if (t < 0.35) color = `rgb(${30 + t * 200}, ${140 + t * 180}, 70)`;
+      else if (t < 0.7) color = `rgb(245, ${210 - (t - 0.35) * 350}, 40)`;
+      else color = `rgb(255, ${Math.max(30, 80 - (t - 0.7) * 200)}, ${t > 0.9 ? 160 : 40})`;
+    } else if (state.coreView === 'void') {
+      const v = c.localVoid;
+      color = `rgb(${Math.floor(20 + v * 170)}, ${Math.floor(80 + v * 170)}, ${Math.floor(110 + v * 145)})`;
+    } else if (state.coreView === 'rods') {
+      if (!c.isRod) color = '#24382c';
+      else {
+        const depth = c.isUSP ? state.rodUSP / 7 : state.rodRR / 7;
+        color = depth > 0.7 ? '#33ff77' : (depth > 0.25 ? '#ffcc33' : '#ff4444');
+      }
+    } else if (state.coreView === 'xenon') {
+      const xe = c.localXenon;
+      color = `rgb(${Math.floor(90 + xe * 145)}, ${Math.floor(40 + (1 - xe) * 80)}, ${Math.floor(150 + xe * 105)})`;
+    }
+
+    ctx.fillStyle = color;
+    ctx.fillRect(px - boxSize / 2, py - boxSize / 2, boxSize, boxSize);
+
+    if (c.isRod) {
+      ctx.strokeStyle = c.isUSP ? '#55e099' : '#ffffff';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(px - boxSize / 2, py - boxSize / 2, boxSize, boxSize);
+    }
+
+    if (state.hoveredChannel === c) {
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2.2;
+      ctx.strokeRect(px - boxSize / 2 - 2, py - boxSize / 2 - 2, boxSize + 4, boxSize + 4);
+    }
+  });
+}
+
+function drawCrossSection(dtReal) {
+  const canvas = document.getElementById('crossCanvas');
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width;
+  const h = canvas.height;
+
+  ctx.fillStyle = '#0b100d';
+  ctx.fillRect(0, 0, w, h);
+
+  const coreTop = 18;
+  const coreH = h - 34;
+  const coreLeft = 36;
+  const coreW = w - 72;
+
+  ctx.fillStyle = state.exploded ? '#4a1812' : '#252b27';
+  ctx.fillRect(coreLeft, coreTop, coreW, coreH);
+  ctx.strokeStyle = '#53635a';
+  ctx.strokeRect(coreLeft, coreTop, coreW, coreH);
+
+  ctx.fillStyle = 'rgba(35, 130, 180, 0.22)';
+  ctx.fillRect(coreLeft, coreTop + coreH * 0.80, coreW, coreH * 0.20);
+
+  const heatAlpha = Math.min(0.65, Math.max(0, (state.power / 6500)));
+  ctx.fillStyle = `rgba(255, 80, 20, ${heatAlpha})`;
+  ctx.fillRect(coreLeft, coreTop, coreW, coreH);
+
+  const bubbleCount = state.voidFraction > 0.005 ? Math.floor(6 + state.voidFraction * 48) : 0;
+  const flowFactor = 0.25 + (state.coolantFlow / 40000) * 0.9;
+  for (let i = 0; i < bubbleCount; i++) {
+    const b = bubbles[i % bubbles.length];
+    b.y -= b.speed * flowFactor * dtReal * 0.6;
+    if (b.y < 0) b.y = 1;
+    const bx = coreLeft + b.x * coreW;
+    const by = coreTop + b.y * coreH;
+    ctx.beginPath();
+    ctx.arc(bx, by, b.size * (0.6 + state.voidFraction), 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(140, 235, 255, ${0.25 + state.voidFraction * 0.65})`;
+    ctx.fill();
+  }
+
+  const rods = [
+    { x: 0.14, depth: state.rodRR, type: 'rr' },
+    { x: 0.32, depth: state.rodUSP, type: 'bottom' },
+    { x: 0.50, depth: state.rodAR, type: 'ar' },
+    { x: 0.68, depth: state.rodRR, type: 'rr' },
+    { x: 0.86, depth: state.rodUSP, type: 'bottom' }
+  ];
+
+  rods.forEach(rp => {
+    const rx = coreLeft + rp.x * coreW;
+    const frac = rp.depth / 7.0;
+
+    if (rp.type === 'rr') {
+      const boronBottom = coreTop + frac * coreH;
+      const boronH = Math.max(0, boronBottom - coreTop);
+      ctx.fillStyle = '#9aa8a0';
+      ctx.fillRect(rx - 5, coreTop, 10, boronH);
+
+      const gap = coreH * 0.16;
+      const dispTop = boronBottom + gap;
+      const dispH = coreH * 0.56;
+      if (dispTop < coreTop + coreH) {
+        ctx.fillStyle = '#666';
+        ctx.fillRect(rx - 1.5, boronBottom, 3, Math.min(gap, coreTop + coreH - boronBottom));
+        const drawH = Math.min(dispH, Math.max(0, (coreTop + coreH) - dispTop));
+        ctx.fillStyle = '#f0a524';
+        ctx.fillRect(rx - 4.5, dispTop, 9, drawH);
+      }
+    } else if (rp.type === 'ar') {
+      const arH = frac * coreH;
+      ctx.fillStyle = '#aab8b0';
+      ctx.fillRect(rx - 4, coreTop, 8, arH);
+    } else {
+      const uspH = frac * coreH * 0.55;
+      ctx.fillStyle = '#52c488';
+      ctx.fillRect(rx - 5, coreTop + coreH - uspH, 10, uspH);
+    }
+  });
+
+  ctx.save();
+  if (state.exploded) {
+    ctx.translate(coreLeft + coreW / 2, coreTop);
+    ctx.rotate(-0.38);
+    ctx.translate(-(coreLeft + coreW / 2), -coreTop);
+  }
+  ctx.fillStyle = state.exploded ? '#cc3322' : '#5f6e66';
+  ctx.fillRect(coreLeft - 6, coreTop - 10, coreW + 12, 10);
+  ctx.restore();
+
+  ctx.fillStyle = '#a4bab0';
+  ctx.font = '10px monospace';
+  ctx.fillText('0m', 10, coreTop + 8);
+  ctx.fillText('7m', 10, coreTop + coreH);
+  ctx.fillStyle = '#f0a524';
+  ctx.fillText('■ 石墨段', coreLeft, h - 3);
+  ctx.fillStyle = '#9aa8a0';
+  ctx.fillText('■ 頂部РР', coreLeft + 62, h - 3);
+  ctx.fillStyle = '#52c488';
+  ctx.fillText('■ 底部УСП', coreLeft + 128, h - 3);
+  ctx.fillStyle = '#5ec8ff';
+  ctx.fillText('■ 底部水柱', coreLeft + 200, h - 3);
+}
+
+let chartSampleAccum = 0;
+function updateAndDrawChart(dtReal) {
+  chartSampleAccum += dtReal;
+  if (chartSampleAccum >= 0.25) {
+    chartSampleAccum = 0;
+    chartHistory.power.push(Math.min(1, state.power / 4500));
+    chartHistory.pressure.push(Math.min(1, state.pressure / 12));
+    chartHistory.void.push(state.voidFraction);
+    chartHistory.xenon.push(Math.min(1, state.xenon));
+    Object.values(chartHistory).forEach(arr => {
+      if (arr.length > MAX_CHART_POINTS) arr.shift();
+    });
+  }
+
+  const canvas = document.getElementById('chartCanvas');
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width;
+  const h = canvas.height;
+
+  ctx.fillStyle = '#f2eee1';
+  ctx.fillRect(0, 0, w, h);
+
+  ctx.strokeStyle = '#d8d2bf';
+  ctx.lineWidth = 1;
+  for (let y = 0; y < h; y += 25) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+  for (let x = 0; x < w; x += 30) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+
+  const drawTrace = (arr, color) => {
+    if (arr.length < 2) return;
+    ctx.beginPath();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2;
+    arr.forEach((v, idx) => {
+      const x = (idx / (MAX_CHART_POINTS - 1)) * w;
+      const y = h - 6 - v * (h - 14);
+      if (idx === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+  };
+
+  drawTrace(chartHistory.xenon, '#d49b00');
+  drawTrace(chartHistory.void, '#0099cc');
+  drawTrace(chartHistory.pressure, '#2266dd');
+  drawTrace(chartHistory.power, '#e02424');
+}
+
+const coreCanvasEl = document.getElementById('coreCanvas');
+coreCanvasEl.addEventListener('mousemove', e => {
+  const rect = coreCanvasEl.getBoundingClientRect();
+  const scaleX = coreCanvasEl.width / rect.width;
+  const scaleY = coreCanvasEl.height / rect.height;
+  const mx = (e.clientX - rect.left) * scaleX;
+  const my = (e.clientY - rect.top) * scaleY;
+  const cx = coreCanvasEl.width / 2;
+  const cy = coreCanvasEl.height / 2;
+  const step = coreCanvasEl.width / 19.5;
+
+  let nearest = null;
+  let minD = step * 0.6;
+  for (const c of channels) {
+    const px = cx + c.gx * step;
+    const py = cy + c.gy * step;
+    const d = Math.hypot(mx - px, my - py);
+    if (d < minD) { minD = d; nearest = c; }
+  }
+  state.hoveredChannel = nearest;
+  const insp = document.getElementById('channelInspector');
+  if (nearest) {
+    const type = nearest.isRod ? (nearest.isUSP ? 'УСП 底部棒' : 'РР 頂部棒') : '燃料組 ТВС';
+    insp.innerHTML = `
+      <span>通道 #${String(nearest.id).padStart(3, '0')} (${type})</span>
+      <span>T: ${nearest.localTemp.toFixed(0)}°C | 空泡: ${(nearest.localVoid * 100).toFixed(0)}% | ${nearest.ruptured ? '已破裂!' : '完整'}</span>
+    `;
+  } else {
+    insp.innerHTML = `<span>游標懸停堆芯查看通道參數</span><span>RBMK-1000 CORE</span>`;
+  }
+});
+coreCanvasEl.addEventListener('mouseleave', () => { state.hoveredChannel = null; });
+
+function updateUI(dtReal) {
+  document.getElementById('simClock').textContent = `T+ ${formatTime(state.simTime)}`;
+  const pwrText = state.power < 1 ? `${(state.power * 1000).toFixed(1)} kW` : `${state.power.toFixed(0)} MW`;
+  document.getElementById('dPower').textContent = pwrText;
+  document.getElementById('dElec').textContent = `${state.electric.toFixed(0)} MW`;
+  document.getElementById('dReact').textContent = `${state.reactivity >= 0 ? '+' : ''}${state.reactivity.toFixed(2)}%`;
+  document.getElementById('dPress').textContent = `${state.pressure.toFixed(2)} MPa`;
+  document.getElementById('dTemp').textContent = `${state.fuelTemp.toFixed(0)} °C`;
+  document.getElementById('dFlow').textContent = `${state.coolantFlow.toFixed(0)}`;
+
+  drawDialGauge('gPower', state.power, 0, 4500, 3360, v => v);
+  drawDialGauge('gElec', state.electric, 0, 1200, 1080, v => v);
+  drawDialGauge('gReact', state.reactivity, -3, 3, 0.65, v => `${v}%`);
+  drawDialGauge('gPress', state.pressure, 0, 12, 8.0, v => v);
+  drawDialGauge('gTemp', state.fuelTemp, 0, 3000, 1500, v => v);
+  drawDialGauge('gFlow', state.coolantFlow, 0, 50000, null, v => `${v/1000}k`);
+
+  const ormEl = document.getElementById('valOrm');
+  ormEl.textContent = `${state.orm.toFixed(1)} 支`;
+  ormEl.style.color = state.orm < 15 ? '#ff5555' : '#39ff7a';
+  document.getElementById('valVoid').textContent = `${(state.voidFraction * 100).toFixed(1)} %`;
+  document.getElementById('valWaterTemp').textContent = `${state.coolantTemp.toFixed(0)} / ${state.satTemp.toFixed(0)}°C`;
+  document.getElementById('valXenon').textContent = `${(state.xenon * 100).toFixed(1)} %`;
+  document.getElementById('valDecay').textContent = `${state.decayHeat.toFixed(1)} MW`;
+
+  const lvlEl = document.getElementById('valLevel');
+  lvlEl.textContent = `${state.drumLevel.toFixed(0)} %`;
+  lvlEl.style.color = (state.drumLevel < 55 || state.drumLevel > 155) ? '#ffcc33' : '#39ff7a';
+
+  const radStr = state.radiation >= 1000 ? `${state.radiation.toFixed(0)} R/h (爆表!)` :
+    (state.radiation >= 1 ? `${state.radiation.toFixed(1)} R/h` : `${state.radiation.toFixed(2)} mR/h`);
+  document.getElementById('valRad').textContent = radStr;
+  document.getElementById('skalaStatus').textContent = state.exploded ? 'CORE BREACH' :
+    (state.cavitating ? 'PUMP CAVIT!' : (state.reactivity >= 0.65 ? 'PROMPT CRIT!' : 'ONLINE'));
+
+  const statusTag = document.getElementById('coreStatusTag');
+  if (state.exploded) { statusTag.textContent = 'DESTROYED'; statusTag.style.color = '#ff4444'; }
+  else if (state.reactivity >= 0.65) { statusTag.textContent = 'SUPERCRITICAL'; statusTag.style.color = '#ff4444'; }
+  else if (state.fissionPower < 1) { statusTag.textContent = 'SHUTDOWN / 0 MW'; statusTag.style.color = '#5ec8ff'; }
+  else if (state.fissionPower < 25) { statusTag.textContent = 'SUBCRITICAL'; statusTag.style.color = '#ffaa33'; }
+  else { statusTag.textContent = 'CRITICAL'; statusTag.style.color = '#4be884'; }
+
+  document.getElementById('lblRR').textContent = `${state.rodRR.toFixed(2)} m`;
+  document.getElementById('lblUSP').textContent = `${state.rodUSP.toFixed(2)} m`;
+  document.getElementById('lblAR').textContent = `${state.rodAR.toFixed(2)} m`;
+  document.getElementById('barRR').style.height = `${(state.rodRR / 7) * 100}%`;
+  document.getElementById('barUSP').style.height = `${(state.rodUSP / 7) * 100}%`;
+  document.getElementById('barAR').style.height = `${(state.rodAR / 7) * 100}%`;
+
+  if (state.autoReg || state.az5Active) document.getElementById('sliderAR').value = state.rodAR;
+  if (state.az5Active) document.getElementById('sliderRR').value = state.rodRR;
+
+  updateMissionUI();
+  updateCompUI();
+  updateAlarms(dtReal);
+  updateContinuousAudio(dtReal);
+  drawCoreMap();
+  drawCrossSection(dtReal);
+  updateAndDrawChart(dtReal);
+}
+
+let lastTime = performance.now();
+function loop(now) {
+  const dtReal = Math.min(0.08, (now - lastTime) / 1000);
+  lastTime = now;
+
+  stepPhysics(dtReal);
+  updateUI(dtReal);
+  requestAnimationFrame(loop);
+}
+
+// 頁面關閉時自動退出房間
+window.addEventListener('beforeunload', () => {
+  if (online.room) { try { online.room.leave(); } catch (_) {} }
+});
+
+// 檢查網址是否帶有 #room=xxx 邀請參數
+(function checkInviteHash() {
+  const hash = window.location.hash.slice(1);
+  if (!hash) return;
+  const params = new URLSearchParams(hash);
+  const invitedRoom = params.get('room');
+  if (invitedRoom) {
+    document.getElementById('onlineRoomInput').value = invitedRoom.toUpperCase();
+    document.getElementById('compModeSelect').value = 'online';
+    setTimeout(() => {
+      openCompModal();
+      addLog(`偵測到好友邀請房間 [${invitedRoom.toUpperCase()}]，請點擊「加入 / 建立房間」！`, 'gov');
+    }, 300);
+  }
+})();
+
+loadPreset('normal');
+initMissionSelector();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
+```
