@@ -83,7 +83,6 @@
     align-items: center; border: 1px solid #425249;
   }
 
-  /* 遠端炸機即時快報浮動通知 */
   .remote-toast {
     display: none;
     position: fixed;
@@ -119,7 +118,7 @@
   }
   .comp-leaderboard {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
     gap: 8px;
   }
   .comp-card {
@@ -369,7 +368,7 @@
       <div class="radiation-badge">☢</div>
       <div class="title-text">
         <h1>ЧАЭС Блок №4 | 車諾比核電站 4號機組 БЩУ-4 主控制室</h1>
-        <p>RBMK-1000 擬真核物理模擬 (支援 GitHub Pages 2~8人線上開房即時對戰)</p>
+        <p>RBMK-1000 擬真核物理模擬 (多人從 0 啟動錦標賽 / GitHub Pages 線上開房對戰)</p>
       </div>
     </div>
     <div class="toolbar">
@@ -390,8 +389,8 @@
     <div class="comp-header">
       <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
         <strong style="color:#ffd24d; font-size:14px;">🏆 蘇聯全廠發電競賽實況</strong>
-        <span class="mono" id="compRoundInfo" style="font-size:12px; color:#a8d5ba;">模式：線上對戰</span>
-        <span class="mono" id="compTimer" style="font-size:13px; background:#2b1919; color:#ffdf73; padding:2px 8px; border:1px solid #8a5b22; border-radius:3px;">剩餘: 90s</span>
+        <span class="mono" id="compRoundInfo" style="font-size:12px; color:#a8d5ba;">模式：從 0 全新啟動</span>
+        <span class="mono" id="compTimer" style="font-size:13px; background:#2b1919; color:#ffdf73; padding:2px 8px; border:1px solid #8a5b22; border-radius:3px;">剩餘: 180s</span>
       </div>
       <div style="display:flex; gap:6px;">
         <button class="btn" style="font-size:11px; padding:3px 8px;" onclick="openCompModal()">大廳 / 排行榜</button>
@@ -678,11 +677,12 @@
   <!-- 多人發電比賽設定與結算彈窗 -->
   <div class="modal-backdrop" id="compModal">
     <div class="modal-card">
-      <h2 style="color:#ffd24d;">🏆 車諾比全廠發電錦標賽 (Соцсоревнование)</h2>
+      <h2 style="color:#ffd24d;">🏆 車諾比全廠發電錦標賽 (從 0 全新啟動競速)</h2>
 
       <div id="compSetupArea">
         <p style="font-size:12px; color:#b7ccc0; margin-top:0;">
-          計分公式：<code>累積發電量 (MWh) × 100</code>。全程無紅燈違規額外 <strong>+15% 安全獎金</strong>；若反應堆炸毀則直接淘汰記為 <strong>0 分</strong>！
+          統一從 <strong>25°C / 0.10 MPa / 0 MW / 全插棒 / 0 水泵</strong> 起跑！比誰最快把水煮沸並安全併網發電。<br>
+          計分：<code>累積發電量 (MWh) × 100</code>（全程無紅燈 <strong>+15% 獎金</strong>，炸機淘汰 <strong>0 分</strong>）。
         </p>
 
         <div class="form-row">
@@ -697,21 +697,21 @@
 
         <div class="form-row" style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
           <div>
-            <label>起跑初始狀態</label>
+            <label>起跑初始狀態（預設從 0 啟動）</label>
             <select class="form-control" id="compPresetSelect">
+              <option value="fresh" selected>全新從 0 啟動 (25°C / 0 MW — 推薦標準從零賽)</option>
+              <option value="startup">熱待機啟動 (4.5 MPa — 快速升載併網)</option>
               <option value="normal">正常滿載 (3200 MW — 拚超載控壓極限)</option>
-              <option value="startup">熱待機啟動 (4.5 MPa — 拚快速升載併網)</option>
-              <option value="fresh">全新從 0 啟動 (25°C — 拚首次臨界煮沸)</option>
               <option value="1986">1986.04.26 實驗前 (200 MW 高氙毒 — 地獄搶救賽)</option>
             </select>
           </div>
           <div>
             <label>單局比賽時間</label>
             <select class="form-control" id="compDurationSelect">
-              <option value="60">60 秒（快節奏衝刺）</option>
-              <option value="90" selected>90 秒（標準錦標賽）</option>
-              <option value="120">120 秒（耐力與穩態賽）</option>
-              <option value="180">180 秒（適合從 0 啟動賽）</option>
+              <option value="120">120 秒（極限衝刺啟機）</option>
+              <option value="180" selected>180 秒（標準從 0 啟動賽）</option>
+              <option value="240">240 秒（穩健煮水耐力賽）</option>
+              <option value="300">300 秒（完整 5 分鐘大賽）</option>
             </select>
           </div>
         </div>
@@ -740,8 +740,8 @@
           <div id="onlineLobbyList" class="lobby-players"></div>
 
           <div id="onlineStartRow" style="display:none; justify-content:space-between; align-items:center; margin-top:8px; padding-top:8px; border-top:1px dashed #2d4a3a; flex-wrap:wrap; gap:8px;">
-            <span style="font-size:11px; color:#9ecbb0;">所有房間內玩家已就緒？按下後全體將同步重置並同時開始倒數！</span>
-            <button class="btn btn-gold" onclick="triggerOnlineSyncStart()">🚀 全體同步鳴槍開賽！</button>
+            <span style="font-size:11px; color:#9ecbb0;">所有房間內玩家已就緒？按下後全體將同步歸零（25°C / 0 MW）並同時開賽！</span>
+            <button class="btn btn-gold" onclick="triggerOnlineSyncStart()">🚀 全體同步從 0 開賽！</button>
           </div>
         </div>
 
@@ -752,12 +752,12 @@
 
         <div class="form-row" id="ghostInputBox" style="display:none;">
           <label>貼上朋友的戰報挑戰碼（空白則純計分產生您的挑戰碼）</label>
-          <input type="text" class="form-control mono" id="ghostCodeInput" placeholder="例如：CH4|normal|90|26.40|1|3036|小明">
+          <input type="text" class="form-control mono" id="ghostCodeInput" placeholder="例如：CH4|fresh|180|24.50|0|2817|小明">
         </div>
 
         <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:14px;">
           <button class="btn" onclick="closeCompModal()">關閉</button>
-          <button class="btn btn-gold" id="btnLocalStart" style="display:none;" onclick="startCompetition()">🚀 立即鳴槍開賽！</button>
+          <button class="btn btn-gold" id="btnLocalStart" style="display:none;" onclick="startCompetition()">🚀 立即從 0 鳴槍開賽！</button>
         </div>
       </div>
 
@@ -786,15 +786,15 @@
   <!-- 操作指南彈窗 -->
   <div class="modal-backdrop" id="helpModal">
     <div class="modal-card">
-      <h2>БЩУ-4 操作與 GitHub Pages 線上多人連線說明</h2>
+      <h2>БЩУ-4 從 0 啟動多人賽攻略與操作手冊</h2>
       <ul>
-        <li><strong>🌐 線上開房即時對戰（支援 GitHub Pages，2～8 人）</strong>：
-          <br>① 點擊上方 <code>🏆 多人發電比賽</code> → 選擇「線上開房即時對戰」。
-          <br>② 輸入房間名稱（或直接點 <code>🔗 複製邀請連結</code> 傳給朋友），點擊 <code>🔌 加入 / 建立房間</code>。
-          <br>③ 看到所有人出現在房間名單後，任一人按下 <code>🚀 全體同步鳴槍開賽！</code>，全員反應堆將同步開賽，畫面上會即時顯示大家的電功率、累積 MWh 與炸機通報！
-          <br>*(註：本機測試時開兩個普通分頁即可互相連線；若於公司／學校極嚴格防火牆下 P2P 握手失敗，建議改用手機熱點或居家 Wi-Fi。)*
+        <li><strong>🏆 如何贏得「從 0 全新啟動」多人比賽（180 秒）？</strong>：
+          <br>① <strong>前 5 秒</strong>：先開啟 3 台 <code>ГЦН</code> 主循環泵（<code>進汽閥</code>與<code>給水閥</code>保持 <code>0%</code>）。
+          <br>② <strong>點火技巧（速度 vs 風險）</strong>：把 <code>УСП</code> 抽到 <code>2.0m</code>、<code>АР</code> 到 <code>3.5m</code>、<code>РР</code> 抽到 <code>2.3~2.5m</code>，讓反應性 <code>ρ</code> 保持在 <code>+0.42% ~ +0.52%</code>（越接近 +0.65% 升越快，但越容易在沸騰時暴衝！）。
+          <br>③ <strong>煮水蓄壓</strong>：功率衝到 <code>600~1000 MWt</code> 時稍微推回 <code>РР</code> 或開啟 <code>АР</code> 穩住；水溫衝破 <code>100°C</code> 後壓力會快速飆升。
+          <br>④ <strong>併網賺分</strong>：壓力升上 <code>5.0~6.8 MPa</code> 後打開 <code>ГЦН-4</code>，依比例開高 <code>給水 (N_т÷32)</code> 與 <code>進汽閥 (N_т÷40)</code>，只要全程不亮紅燈就有 <strong>+15% 安全獎金</strong>！
         </li>
-        <li><strong>🔊 警示音效</strong>：點擊上方 <code>🔊 音效</code> 開啟蘇聯號角、蓋格計數器與沸騰轟鳴；可按 <code>🔇 КВИТ.</code> 暫時消音。</li>
+        <li><strong>🌐 線上開房</strong>：點擊 <code>🏆 多人發電比賽</code> → 輸入房名按 <code>🔌 加入 / 建立房間</code>，最高支援 8 人同步從 0 開賽！</li>
       </ul>
       <div style="text-align:right; margin-top:12px;">
         <button class="btn active" onclick="toggleHelp()">關閉手冊</button>
@@ -851,13 +851,13 @@ const state = {
 };
 
 /* ============================================================================
- *  多人發電比賽系統 (支援 Trystero WebRTC 2~8人線上開房 + AI / 輪流 / 幽靈碼)
+ *  多人發電比賽系統 (預設從 0 全新啟動，支援 2~8 人 WebRTC 線上開房 + AI / 輪流 / 幽靈)
  * ============================================================================ */
 const comp = {
   active: false,
-  mode: 'online',      // 'online' | 'ai' | 'hotseat' | 'ghost'
-  preset: 'normal',
-  duration: 90,
+  mode: 'online',
+  preset: 'fresh',
+  duration: 180,
   elapsed: 0,
   humanMWh: 0,
   humanRedCount: 0,
@@ -928,6 +928,8 @@ async function joinOnlineRoom() {
       name: comp.humanName,
       electric: state.electric,
       power: state.power,
+      temp: state.coolantTemp,
+      press: state.pressure,
       mwh: 0,
       redCount: 0,
       exploded: state.exploded,
@@ -946,13 +948,12 @@ async function joinOnlineRoom() {
     document.getElementById('btnLeaveRoom').style.display = 'inline-block';
     document.getElementById('onlineStartRow').style.display = 'flex';
 
-    // 更新大廳玩家清單 & 即時對戰數據
     const refreshRoster = () => {
       const all = userTel.getAll();
       const entries = Object.entries(all);
       const count = entries.length;
       statusEl.style.color = '#5ce091';
-      statusEl.textContent = `🟢 已連線房間 [${roomName}] | 目前在線：${count} / 8 人 (可隨時按「全體同步開賽」)`;
+      statusEl.textContent = `🟢 已連線房間 [${roomName}] | 目前在線：${count} / 8 人 (可隨時按「全體同步從 0 開賽」)`;
 
       const lobbyList = document.getElementById('onlineLobbyList');
       lobbyList.innerHTML = entries.map(([uid, data]) => {
@@ -968,25 +969,17 @@ async function joinOnlineRoom() {
 
     userTel.onChange(refreshRoster, { replay: true });
 
-    room.onUserJoin(({ userId }) => {
-      playSkalaChime(true);
-      refreshRoster();
-    });
-
-    room.onUserLeave(({ userId }) => {
-      refreshRoster();
-    });
+    room.onUserJoin(() => { playSkalaChime(true); refreshRoster(); });
+    room.onUserLeave(() => { refreshRoster(); });
 
     room.onError(err => {
       statusEl.style.color = '#ff7a7a';
       statusEl.textContent = `⚠ 連線提示：${err?.message || err}`;
     });
 
-    // 監聽房內「同步開賽」指令
     matchState.onChange((next) => {
       if (!next || next.phase !== 'running') return;
       if (next.matchId === online.lastMatchId) return;
-      // 避免太久以前殘留的過期開賽狀態觸發
       if (Date.now() - next.startEpoch > (next.duration + 15) * 1000) return;
 
       online.lastMatchId = next.matchId;
@@ -1002,11 +995,10 @@ async function joinOnlineRoom() {
 
       beginCompetitionRound();
       closeCompModal();
-      showRemoteToast(`🚀 [${next.hostName}] 已發起全體同步開賽！`);
+      showRemoteToast(`🚀 [${next.hostName}] 已發起全體同步開賽（${next.preset === 'fresh' ? '從0啟動' : next.preset}）！`);
       addLog(`🌐 線上房間 [${online.roomName}] 全體同步開賽！起跑狀態：${next.preset}`, 'gov');
     }, { replay: true });
 
-    // 監聽遠端炸機 / 重要事件廣播
     evtAction.onMessage((data, { userId }) => {
       if (!data || userId === online.myId) return;
       if (data.type === 'exploded') {
@@ -1032,9 +1024,7 @@ async function joinOnlineRoom() {
 }
 
 async function leaveOnlineRoom() {
-  if (online.room) {
-    try { await online.room.leave(); } catch (_) {}
-  }
+  if (online.room) { try { await online.room.leave(); } catch (_) {} }
   online.room = null;
   online.connected = false;
   online.userTel = null;
@@ -1054,7 +1044,7 @@ function triggerOnlineSyncStart() {
     return;
   }
   const preset = document.getElementById('compPresetSelect').value;
-  const duration = parseInt(document.getElementById('compDurationSelect').value, 10) || 90;
+  const duration = parseInt(document.getElementById('compDurationSelect').value, 10) || 180;
   const myName = document.getElementById('compPlayerName').value.trim() || '4號機組長';
   online.matchState.set({
     phase: 'running',
@@ -1093,6 +1083,8 @@ function syncOnlineCompetitorsList(allTel) {
       isRemote: true,
       electric: data.electric || 0,
       power: data.power || 0,
+      temp: data.temp || 25,
+      press: data.press || 0.1,
       mwh: data.mwh || 0,
       redCount: data.redCount || 0,
       exploded: !!data.exploded,
@@ -1137,7 +1129,7 @@ function startCompetition() {
     return;
   }
   comp.preset = document.getElementById('compPresetSelect').value;
-  comp.duration = parseInt(document.getElementById('compDurationSelect').value, 10) || 90;
+  comp.duration = parseInt(document.getElementById('compDurationSelect').value, 10) || 180;
   comp.humanName = document.getElementById('compPlayerName').value.trim() || '4號機組長';
   comp.hotseatResults = [];
   comp.ghostData = null;
@@ -1154,7 +1146,7 @@ function startCompetition() {
       const parts = code.split('|');
       if (parts.length >= 7) {
         comp.preset = parts[1];
-        comp.duration = parseInt(parts[2], 10) || 90;
+        comp.duration = parseInt(parts[2], 10) || 180;
         comp.ghostData = {
           mwh: parseFloat(parts[3]) || 0,
           exploded: parts[4] === '1',
@@ -1186,6 +1178,8 @@ function beginCompetitionRound() {
     isHuman: true,
     electric: state.electric,
     power: state.power,
+    temp: state.coolantTemp,
+    press: state.pressure,
     mwh: 0,
     redCount: 0,
     exploded: false,
@@ -1197,6 +1191,8 @@ function beginCompetitionRound() {
       name: comp.humanName,
       electric: state.electric,
       power: state.power,
+      temp: state.coolantTemp,
+      press: state.pressure,
       mwh: 0,
       redCount: 0,
       exploded: false,
@@ -1205,26 +1201,26 @@ function beginCompetitionRound() {
     syncOnlineCompetitorsList(online.userTel.getAll());
   } else if (comp.mode === 'ai') {
     comp.competitors.push(
-      { id: 'ai1', name: '1號機 (老派穩健)', style: 'steady', electric: state.electric, power: state.power, mwh: 0, redCount: 0, exploded: false, score: 0, targetElec: 1025 },
-      { id: 'ai2', name: '2號機 (超載狂魔)', style: 'aggressive', electric: state.electric, power: state.power, mwh: 0, redCount: 0, exploded: false, score: 0, targetElec: 1095 },
-      { id: 'ai3', name: '3號機 (保守安全)', style: 'cautious', electric: state.electric, power: state.power, mwh: 0, redCount: 0, exploded: false, score: 0, targetElec: 970 }
+      { id: 'ai1', name: '1號機 (老派穩健)', style: 'steady', electric: state.electric, power: state.power, temp: state.coolantTemp, press: state.pressure, mwh: 0, redCount: 0, exploded: false, score: 0, targetElec: 1015 },
+      { id: 'ai2', name: '2號機 (超載狂魔)', style: 'aggressive', electric: state.electric, power: state.power, temp: state.coolantTemp, press: state.pressure, mwh: 0, redCount: 0, exploded: false, score: 0, targetElec: 1085 },
+      { id: 'ai3', name: '3號機 (保守安全)', style: 'cautious', electric: state.electric, power: state.power, temp: state.coolantTemp, press: state.pressure, mwh: 0, redCount: 0, exploded: false, score: 0, targetElec: 950 }
     );
   } else if (comp.mode === 'ghost' && comp.ghostData) {
     comp.competitors.push({
       id: 'ghost', name: `[幽靈] ${comp.ghostData.name}`, isGhost: true,
-      electric: 0, power: 0, mwh: 0, redCount: 0, exploded: false, score: 0
+      electric: 0, power: 0, temp: 25, press: 0.1, mwh: 0, redCount: 0, exploded: false, score: 0
     });
   } else if (comp.mode === 'hotseat') {
     comp.hotseatResults.forEach((r, i) => {
       comp.competitors.push({
         id: 'done_' + i, name: `[已完賽] ${r.name}`, isPast: true,
-        electric: 0, power: 0, mwh: r.mwh, redCount: r.redCount, exploded: r.exploded, score: r.score
+        electric: 0, power: 0, temp: 280, press: 6.86, mwh: r.mwh, redCount: r.redCount, exploded: r.exploded, score: r.score
       });
     });
   }
 
   document.getElementById('compBanner').classList.add('show');
-  addLog(`🏆 發電大賽開始！選手 [${comp.humanName}] 限時 ${comp.duration} 秒衝刺！`, 'gov');
+  addLog(`🏆 發電大賽開始！選手 [${comp.humanName}] 起跑狀態：${comp.preset}，限時 ${comp.duration} 秒！`, 'gov');
   playSkalaChime(true);
 }
 
@@ -1238,7 +1234,6 @@ function calcCompScore(mwh, redCount, exploded) {
 function stepCompetition(dt, dtReal) {
   if (!comp.active) return;
 
-  // 線上模式採用真實牆上時間倒數，確保多人公平同步
   const stepDt = comp.mode === 'online' ? Math.min(0.1, dtReal) : dt;
   comp.elapsed += stepDt;
 
@@ -1251,8 +1246,8 @@ function stepCompetition(dt, dtReal) {
       human.score = 0;
       if (comp.mode === 'online' && online.connected) {
         online.userTel?.set({
-          name: comp.humanName, electric: 0, power: 0, mwh: human.mwh,
-          redCount: human.redCount, exploded: true, score: 0
+          name: comp.humanName, electric: 0, power: 0, temp: state.coolantTemp, press: state.pressure,
+          mwh: human.mwh, redCount: human.redCount, exploded: true, score: 0
         });
         online.evtAction?.send({ type: 'exploded', name: comp.humanName, time: comp.elapsed });
       } else {
@@ -1266,13 +1261,14 @@ function stepCompetition(dt, dtReal) {
       comp.humanMWh += (state.electric * dt) / 3600;
       human.electric = state.electric;
       human.power = state.power;
+      human.temp = state.coolantTemp;
+      human.press = state.pressure;
       human.mwh = comp.humanMWh;
       human.redCount = comp.humanRedCount;
       human.score = calcCompScore(human.mwh, human.redCount, false);
     }
   }
 
-  // 線上廣播自己的即時遙測數據 (~4 Hz)
   if (comp.mode === 'online' && online.connected && online.userTel && human) {
     online.telTimer += dtReal;
     if (online.telTimer >= 0.25) {
@@ -1281,6 +1277,8 @@ function stepCompetition(dt, dtReal) {
         name: comp.humanName,
         electric: human.electric,
         power: human.power,
+        temp: human.temp,
+        press: human.press,
         mwh: human.mwh,
         redCount: human.redCount,
         exploded: human.exploded,
@@ -1289,7 +1287,7 @@ function stepCompetition(dt, dtReal) {
     }
   }
 
-  // 更新 AI 與幽靈對手
+  // 更新 AI 與幽靈對手 (校準全新從 0 啟動的升溫與沸騰曲線)
   const frac = Math.min(1, comp.elapsed / comp.duration);
   comp.competitors.forEach(c => {
     if (c.isHuman || c.isPast || c.isRemote) return;
@@ -1300,6 +1298,7 @@ function stepCompetition(dt, dtReal) {
       } else {
         c.mwh = comp.ghostData.mwh * frac;
         c.electric = (comp.ghostData.mwh / comp.duration) * 3600;
+        c.power = c.electric * 3.2;
         c.score = Math.round(comp.ghostData.score * frac);
       }
       return;
@@ -1307,22 +1306,42 @@ function stepCompetition(dt, dtReal) {
 
     if (c.exploded) return;
 
-    let ramp = 1.0;
-    if (comp.preset === 'fresh') ramp = Math.max(0, Math.min(1, (comp.elapsed - 16) / 32));
-    else if (comp.preset === 'startup') ramp = Math.max(0, Math.min(1, (comp.elapsed - 6) / 22));
-    else if (comp.preset === '1986') ramp = Math.max(0.06, Math.min(1, comp.elapsed / 28));
+    let elecRamp = 1.0;
+    let thermRamp = 1.0;
+    if (comp.preset === 'fresh') {
+      // AI 從 0 啟動時間線：激進派 ~55s 併網、穩健派 ~70s、保守派 ~85s
+      const heatStart = c.style === 'aggressive' ? 14 : (c.style === 'steady' ? 20 : 26);
+      const gridStart = c.style === 'aggressive' ? 55 : (c.style === 'steady' ? 70 : 85);
+      thermRamp = Math.max(0, Math.min(1, (comp.elapsed - heatStart) / 38));
+      elecRamp = Math.max(0, Math.min(1, (comp.elapsed - gridStart) / 28));
+      c.temp = 25 + thermRamp * 258;
+      c.press = 0.1 + Math.max(0, Math.min(1, (comp.elapsed - (gridStart - 22)) / 24)) * 6.76;
+    } else if (comp.preset === 'startup') {
+      thermRamp = Math.max(0.05, Math.min(1, comp.elapsed / 25));
+      elecRamp = Math.max(0, Math.min(1, (comp.elapsed - 10) / 22));
+      c.temp = 248 + elecRamp * 35;
+      c.press = 4.5 + elecRamp * 2.36;
+    } else if (comp.preset === '1986') {
+      thermRamp = Math.max(0.08, Math.min(1, comp.elapsed / 28));
+      elecRamp = thermRamp;
+      c.temp = 272 + elecRamp * 11;
+      c.press = 6.3 + elecRamp * 0.56;
+    } else {
+      c.temp = 280;
+      c.press = 6.86;
+    }
 
     const jitter = Math.sin(comp.elapsed * 0.9 + c.targetElec) * 14;
-    c.electric = Math.max(0, (c.targetElec + jitter) * ramp);
-    c.power = c.electric * 3.2;
+    c.electric = elecRamp > 0.02 ? Math.max(0, (c.targetElec + jitter) * elecRamp) : 0;
+    c.power = Math.max(0.01, c.targetElec * 3.1 * thermRamp);
     c.mwh += (c.electric * dt) / 3600;
 
     if (c.style === 'aggressive') {
-      if (ramp > 0.85 && Math.random() < dt * 0.15) c.redCount++;
-      const explodeRisk = comp.preset === '1986' ? 0.012 : 0.0045;
-      if (comp.elapsed > 22 && Math.random() < explodeRisk * dt) {
-        c.exploded = true; c.electric = 0; c.score = 0;
-        addLog(`競賽快報：${c.name} 因超載沸騰發生堆芯事故，淘汰出局！`, 'crit');
+      if (elecRamp > 0.85 && Math.random() < dt * 0.15) c.redCount++;
+      const explodeRisk = comp.preset === '1986' ? 0.012 : (comp.preset === 'fresh' ? 0.005 : 0.0045);
+      if (comp.elapsed > 45 && Math.random() < explodeRisk * dt) {
+        c.exploded = true; c.electric = 0; c.power = 0; c.score = 0;
+        addLog(`競賽快報：${c.name} 因升載過急發生沸騰爆炸，淘汰出局！`, 'crit');
         return;
       }
     }
@@ -1406,18 +1425,24 @@ function updateCompUI() {
   if (!comp.active) return;
   const rem = Math.max(0, comp.duration - comp.elapsed);
   document.getElementById('compTimer').textContent = `剩餘: ${rem.toFixed(0)}s`;
+  const presetLabel = comp.preset === 'fresh' ? '從0啟動' : comp.preset;
   const modeLabel = comp.mode === 'online'
-    ? `🌐 線上房間 [${online.roomName}] (${comp.competitors.length}/8人)`
-    : (comp.mode === 'ai' ? 'AI 競速' : (comp.mode === 'hotseat' ? `本機輪流 (${comp.hotseatIdx + 1}/${comp.hotseatQueue.length})` : '幽靈對戰'));
-  document.getElementById('compRoundInfo').textContent = `${modeLabel} | 選手: ${comp.humanName}`;
+    ? `🌐 線上 [${online.roomName}] (${comp.competitors.length}/8人)`
+    : (comp.mode === 'ai' ? 'AI 競速' : (comp.mode === 'hotseat' ? `輪流 (${comp.hotseatIdx + 1}/${comp.hotseatQueue.length})` : '幽靈對戰'));
+  document.getElementById('compRoundInfo').textContent = `${modeLabel} | ${presetLabel} | 選手: ${comp.humanName}`;
 
-  const sorted = [...comp.competitors].sort((a, b) => b.score - a.score);
+  const sorted = [...comp.competitors].sort((a, b) => {
+    if (b.score !== a.score) return b.score - a.score;
+    return (b.power || 0) - (a.power || 0);
+  });
   const topScore = Math.max(100, sorted[0]?.score || 100);
   const board = document.getElementById('compLeaderboard');
   board.innerHTML = sorted.map((c, idx) => {
     const cls = `comp-card ${c.isHuman ? 'is-human' : ''} ${c.exploded ? 'is-dead' : ''}`;
     const barW = Math.min(100, (c.score / topScore) * 100);
-    const statusStr = c.exploded ? '💥 炸毀淘汰' : `${(c.electric || 0).toFixed(0)} MWe / ${(c.power || 0).toFixed(0)} MWt`;
+    const thermStr = (c.power || 0) < 1 ? `${((c.power || 0) * 1000).toFixed(0)}kW` : `${(c.power || 0).toFixed(0)}MWt`;
+    const statusStr = c.exploded ? '💥 炸毀淘汰' :
+      ((c.electric || 0) < 5 ? `🌡️${(c.temp || 25).toFixed(0)}°C | ${thermStr}` : `${(c.electric || 0).toFixed(0)} MWe | ${thermStr}`);
     return `
       <div class="${cls}">
         <div class="comp-card-top">
@@ -2679,12 +2704,10 @@ function loop(now) {
   requestAnimationFrame(loop);
 }
 
-// 頁面關閉時自動退出房間
 window.addEventListener('beforeunload', () => {
   if (online.room) { try { online.room.leave(); } catch (_) {} }
 });
 
-// 檢查網址是否帶有 #room=xxx 邀請參數
 (function checkInviteHash() {
   const hash = window.location.hash.slice(1);
   if (!hash) return;
