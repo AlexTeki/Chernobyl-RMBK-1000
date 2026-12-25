@@ -366,7 +366,7 @@
       <div class="radiation-badge">☢</div>
       <div class="title-text">
         <h1>ЧАЭС Блок №4 | 車諾比核電站 4號機組 БЩУ-4 主控制室</h1>
-        <p>RBMK-1000 擬真核物理模擬 (跨網域 WSS 中繼 / TURN 穿透 / 多人從 0 啟動賽)</p>
+        <p>RBMK-1000 擬真核物理模擬 (跨網域 WSS 中繼 / 房主權威結算 / 多人從 0 啟動賽)</p>
       </div>
     </div>
     <div class="toolbar">
@@ -408,7 +408,7 @@
     <button class="btn" onclick="loadPreset('normal')">重建並重置機組</button>
   </div>
 
-  <!-- 蘇聯政府發電指標任務系統 (單人模式顯示，多人比賽時自動取消隱藏) -->
+  <!-- 蘇聯政府發電指標任務系統 (單人模式顯示，多人比賽時取消隱藏) -->
   <section class="gosplan-panel" id="gosplanPanel">
     <div class="gosplan-badge-box">
       <div class="gosplan-header">
@@ -724,7 +724,7 @@
 
         <div id="onlineRoomBox" class="lobby-box">
           <div class="form-row" style="margin-bottom:8px;">
-            <label style="font-size:11px; color:#8fdba8;">連線傳輸通道（若跨網域 / 4G / 5G 出現 TURN 錯誤，請使用預設的「雲端 WSS 中繼」）</label>
+            <label style="font-size:11px; color:#8fdba8;">連線傳輸通道（跨網域／4G／5G 請用預設「☁️ 雲端 WSS 中繼」）</label>
             <select class="form-control" id="compTransportSelect" onchange="toggleTransportFields()" style="font-size:12px;">
               <option value="wss" selected>☁️ 雲端 WSS 中繼通道 (推薦！免設定 100% 穿透不同網域與 4G/5G 防火牆)</option>
               <option value="p2p">🔗 WebRTC P2P 直連 (Trystero + 可選填 TURN 伺服器)</option>
@@ -732,7 +732,7 @@
           </div>
 
           <div id="turnConfigBox" style="display:none; margin-bottom:8px; background:#0b110e; border:1px dashed #3d5e4c; padding:7px; border-radius:4px;">
-            <label style="font-size:11px; color:#ffd24d;">WebRTC TURN 伺服器設定 (選填：可貼入 Metered 免費 TURN API 網址，或 iceServers JSON 陣列)</label>
+            <label style="font-size:11px; color:#ffd24d;">WebRTC TURN 伺服器設定 (選填：Metered API 網址或 iceServers JSON 陣列)</label>
             <input type="text" class="form-control mono" id="turnConfigInput" style="font-size:11px;"
               placeholder='例如：https://xxx.metered.live/api/v1/turn/credentials?apiKey=... 或 [{"urls":"turn:...","username":"...","credential":"..."}]'
               onchange="saveTurnConfig()">
@@ -806,12 +806,12 @@
       <h2>БЩУ-4 跨網域連線與從 0 啟動多人賽手冊</h2>
       <ul>
         <li><strong>🌐 為什麼預設推薦「☁️ 雲端 WSS 中繼通道」？</strong>：
-          <br>一般純 WebRTC P2P 在不同網域（如居家 Wi-Fi 對手機 4G/5G、或公司防火牆）底下，若沒有付費 TURN 伺服器會發生 <code>could not connect to peer after exchanging SDP</code> 失敗。改用 <strong>☁️ 雲端 WSS 中繼</strong> 走加密 WebSocket（443/8084 埠），免設定即可 100% 穿透不同網域互連！
+          <br>一般純 WebRTC P2P 在不同網域（如居家 Wi-Fi 對手機 4G/5G、或公司防火牆）底下，若沒有 TURN 伺服器會發生 <code>could not connect to peer after exchanging SDP</code> 失敗。改用 <strong>☁️ 雲端 WSS 中繼</strong> 走加密 WebSocket，免設定即可 100% 穿透不同網域互連！
         </li>
         <li><strong>🏆 如何贏得「從 0 全新啟動」多人比賽（180 秒）？</strong>：
           <br>① 先開 3 台 <code>ГЦН</code> 主泵（進汽閥與給水閥留 <code>0%</code>）→ ② 抽 <code>УСП (2.0m)</code>、<code>АР (3.5m)</code>、<code>РР (2.3~2.5m)</code> 讓 <code>ρ ≈ +0.45%</code> 升溫 → ③ 水溫破 <code>100°C</code> 壓力達 <code>4.5~6.8 MPa</code> 後開 <code>ГЦН-4</code>，<strong>記得開高給水與進汽閥</strong>才會開始發電計分！
         </li>
-        <li><strong>👑 房主權限與防撞名</strong>：僅房主可同步開賽／結算結束全體比賽；房內若出現同名玩家，系統會自動加註編號區分。</li>
+        <li><strong>👑 房主權限與防撞名</strong>：僅房主可同步開賽／結算結束全體比賽，結算時將由房主統一廣播權威最終榜單以確保全體數據完全一致。</li>
       </ul>
       <div style="text-align:right; margin-top:12px;">
         <button class="btn active" onclick="toggleHelp()">關閉手冊</button>
@@ -875,10 +875,11 @@ try {
 } catch (_) {}
 
 /* ============================================================================
- *  多人發電比賽系統 (WSS 中繼免TURN跨網穿透 + WebRTC+TURN + 房主全體結算 + 防撞名)
+ *  多人發電比賽系統 (WSS 中繼 + 權威統一兩段式結算 + 時鐘校正 + 防撞名)
  * ============================================================================ */
 const comp = {
   active: false,
+  settling: false,
   mode: 'online',
   preset: 'fresh',
   duration: 180,
@@ -889,8 +890,10 @@ const comp = {
   hostName: '',
   humanMWh: 0,
   humanRedCount: 0,
+  wasHumanRed: false,
   humanName: defaultUnitName,
   competitors: [],
+  finalBoard: null,
   hotseatQueue: [],
   hotseatIdx: 0,
   hotseatResults: [],
@@ -901,20 +904,23 @@ const comp = {
 const online = {
   connected: false,
   connecting: false,
-  transport: 'wss',    // 'wss' | 'p2p'
-  room: null,          // Trystero room (for p2p)
-  mqttClient: null,    // MQTT.js client (for wss)
+  transport: 'wss',
+  room: null,
+  mqttClient: null,
   mqttTopicBase: '',
-  wssPeers: {},        // { [uid]: { ...data, _localRxAt } }
-  wssMatch: null,      // 最後收到的 match 狀態
-  wssTimer: null,      // 心跳與清理計時器
+  wssPeers: {},
+  wssMatch: null,
+  wssTimer: null,
   roomName: '',
   myId: null,
   userTel: null,
   matchState: null,
   evtAction: null,
   lastMatchId: null,
+  lastSettledMatchId: null,
   lastEndedMatchId: null,
+  settleTimer: null,
+  guestFallbackTimer: null,
   joinedAt: 0,
   lobbyHostId: null,
   telTimer: 0,
@@ -959,11 +965,10 @@ function getCompGoalScore() {
 function isOnlineHost() {
   if (comp.mode !== 'online') return true;
   if (!online.connected) return false;
-  if (comp.active && comp.hostId) return online.myId === comp.hostId;
+  if ((comp.active || comp.settling) && comp.hostId) return online.myId === comp.hostId;
   return online.myId === online.lobbyHostId;
 }
 
-// 取得當前通道的全部在線玩家 map
 function getAllOnlinePeersMap() {
   if (!online.connected) return {};
   if (online.transport === 'wss') {
@@ -986,7 +991,7 @@ function getCurrentMatchStateObj() {
 
 function electLobbyHost(allTel) {
   const curMatch = getCurrentMatchStateObj();
-  if (curMatch && curMatch.hostId && allTel[curMatch.hostId] && (comp.active || curMatch.phase === 'lobby')) {
+  if (curMatch && curMatch.hostId && allTel[curMatch.hostId] && (comp.active || comp.settling || curMatch.phase === 'lobby')) {
     return curMatch.hostId;
   }
   const entries = Object.entries(allTel).filter(([, v]) => !!v);
@@ -1129,17 +1134,42 @@ async function resolveCustomTurnServers() {
   return Array.isArray(parsed) ? parsed : (parsed.iceServers || null);
 }
 
+function buildAuthoritativeFinalBoard() {
+  syncOnlineCompetitorsList(getAllOnlinePeersMap());
+  return [...comp.competitors]
+    .map(c => ({
+      uid: c.id === 'human' ? online.myId : (c.id.startsWith('net_') ? c.id.slice(4) : c.id),
+      name: c.name,
+      isHostPeer: (c.id === 'human' ? online.myId : c.id.replace('net_', '')) === comp.hostId,
+      electric: c.electric || 0,
+      mwh: c.mwh || 0,
+      redCount: c.redCount || 0,
+      exploded: !!c.exploded,
+      score: c.score || 0
+    }))
+    .sort((a, b) => b.score - a.score);
+}
+
 function handleIncomingMatchState(next) {
   if (!next) return;
+
+  // 1. 房主發起同步開賽
   if (next.phase === 'running' && next.matchId !== online.lastMatchId) {
+    // 過期開賽狀態 (超過比賽時間或是在進房很久以前開始且已經無效) 不予觸發
     if (Date.now() - next.startEpoch > (next.duration + 120) * 1000) return;
 
     online.lastMatchId = next.matchId;
+    online.lastSettledMatchId = null;
+    online.lastEndedMatchId = null;
+    clearTimeout(online.settleTimer);
+    clearTimeout(online.guestFallbackTimer);
+
     comp.mode = 'online';
     comp.preset = next.preset;
     comp.duration = next.duration;
     comp.hostId = next.hostId;
     comp.hostName = next.hostName;
+    comp.finalBoard = null;
     online.lobbyHostId = next.hostId;
     comp.humanName = document.getElementById('compPlayerName').value.trim() || comp.humanName;
     online.remoteExplodedNotified.clear();
@@ -1148,23 +1178,89 @@ function handleIncomingMatchState(next) {
     document.getElementById('compPresetSelect').value = next.preset;
     document.getElementById('compDurationSelect').value = String(next.duration);
 
-    const skew = Math.abs(Date.now() - next.startEpoch);
-    const syncedEpoch = skew < 10000 ? next.startEpoch : Date.now();
-
-    beginCompetitionRound(syncedEpoch);
+    // 收到即開跑（消除不同電腦系統時鐘誤差）；若同房剛開始 <2 秒可再用房主經過秒數微調
+    beginCompetitionRound(Date.now());
     closeCompModal();
     showRemoteToast(`🚀 房主 [${next.hostName}] 已發起全體同步開賽！`);
     addLog(`🌐 線上房間 [${online.roomName}] 房主 [${next.hostName}] 發起全體開賽！`, 'gov');
   }
 
-  if (next.phase === 'ended' && next.matchId === online.lastMatchId && next.matchId !== online.lastEndedMatchId) {
-    online.lastEndedMatchId = next.matchId;
-    if (comp.active && comp.mode === 'online') {
-      showRemoteToast(`🏁 房主 [${next.hostName}] 已統一結算並結束本局比賽！`);
-      addLog(`🏁 房主 [${next.hostName}] 宣布結算結束，全體進入頒獎結算！`, 'gov');
-      finishCompetitionRound(false);
+  // 2. 兩段式結算第一步：房主通知全體凍結計分並回報最終遙測
+  if (next.phase === 'settling' && next.matchId === online.lastMatchId && next.matchId !== online.lastSettledMatchId) {
+    online.lastSettledMatchId = next.matchId;
+    comp.active = false;
+    comp.settling = true;
+
+    const timerEl = document.getElementById('compTimer');
+    timerEl.textContent = '⏳ 正在彙整全體最終成績...';
+    timerEl.style.color = '#ffd24d';
+
+    const human = comp.competitors.find(c => c.id === 'human');
+    if (human) {
+      publishLocalTelemetry({
+        name: comp.humanName,
+        baseName: comp.humanName,
+        joinedAt: online.joinedAt,
+        electric: human.electric,
+        power: human.power,
+        temp: human.temp,
+        press: human.press,
+        mwh: human.mwh,
+        redCount: human.redCount,
+        exploded: human.exploded,
+        score: human.score
+      });
+    }
+
+    // 非房主：等待 1.5 秒備援，萬一房主剛好離線則本地自行顯示結算
+    if (!isOnlineHost()) {
+      clearTimeout(online.guestFallbackTimer);
+      online.guestFallbackTimer = setTimeout(() => {
+        if (comp.settling) {
+          comp.settling = false;
+          finalizeAndShowOnlineBoard(null, next.hostName);
+        }
+      }, 1600);
     }
   }
+
+  // 3. 兩段式結算第二步：房主發布權威最終榜單，全體顯示一模一樣的結果
+  if (next.phase === 'ended' && next.matchId === online.lastMatchId && next.matchId !== online.lastEndedMatchId) {
+    online.lastEndedMatchId = next.matchId;
+    clearTimeout(online.settleTimer);
+    clearTimeout(online.guestFallbackTimer);
+    comp.active = false;
+    comp.settling = false;
+    finalizeAndShowOnlineBoard(next.finalBoard || null, next.hostName);
+  }
+}
+
+function finalizeAndShowOnlineBoard(finalBoard, hostName) {
+  const timerEl = document.getElementById('compTimer');
+  timerEl.textContent = '🏁 本局已結束 (停止計分)';
+  timerEl.style.color = '#ff7a7a';
+
+  if (Array.isArray(finalBoard) && finalBoard.length > 0) {
+    comp.finalBoard = finalBoard.map(row => ({
+      id: row.uid === online.myId ? 'human' : ('net_' + row.uid),
+      name: row.name,
+      isHuman: row.uid === online.myId,
+      isHostPeer: row.isHostPeer,
+      electric: row.electric || 0,
+      mwh: row.mwh || 0,
+      redCount: row.redCount || 0,
+      exploded: !!row.exploded,
+      score: row.score || 0
+    }));
+    comp.competitors = comp.finalBoard;
+  }
+
+  updateBannerHostControls();
+  updateCompBoardDOM(comp.competitors);
+  playMissionSuccess();
+  renderCompResult(true);
+  document.getElementById('compModal').classList.add('show');
+  showRemoteToast(`🏁 房主 [${hostName || comp.hostName}] 已結算本局，全體排行榜同步完成！`);
 }
 
 function handleIncomingEvent(data, senderUid) {
@@ -1210,7 +1306,19 @@ async function joinOnlineRoom() {
       const updatedAll = getAllOnlinePeersMap();
       online.lobbyHostId = electLobbyHost(updatedAll);
 
-      if (comp.active && comp.mode === 'online' && comp.hostId && !updatedAll[comp.hostId]) {
+      // 比賽中校準房主經過秒數（消除兩台電腦系統時間差）
+      if (comp.active && comp.mode === 'online' && comp.hostId && comp.hostId !== online.myId) {
+        const hostTel = updatedAll[comp.hostId];
+        if (hostTel && typeof hostTel.matchElapsed === 'number') {
+          const drift = Math.abs(comp.elapsed - hostTel.matchElapsed);
+          if (drift > 0.8) {
+            comp.startEpoch = Date.now() - hostTel.matchElapsed * 1000;
+            comp.elapsed = hostTel.matchElapsed;
+          }
+        }
+      }
+
+      if ((comp.active || comp.settling) && comp.mode === 'online' && comp.hostId && !updatedAll[comp.hostId]) {
         comp.hostId = online.lobbyHostId;
         comp.hostName = updatedAll[comp.hostId]?.name || '新房主';
         addLog(`原房主已離線，房主權限已移交給 [${comp.hostName}]`, 'warn');
@@ -1245,7 +1353,6 @@ async function joinOnlineRoom() {
     };
 
     if (transport === 'wss') {
-      // 載入 MQTT.js 並連接公共 WSS 中繼伺服器 (EMQX -> 備援 HiveMQ)
       let mqttLib;
       try {
         mqttLib = await loadScriptOnce('https://cdn.jsdelivr.net/npm/mqtt/dist/mqtt.min.js');
@@ -1298,7 +1405,6 @@ async function joinOnlineRoom() {
         } catch (_) {}
       });
 
-      // 立刻廣播自己上線
       publishLocalTelemetry({
         name: comp.humanName,
         baseName: comp.humanName,
@@ -1313,7 +1419,6 @@ async function joinOnlineRoom() {
         score: 0
       });
 
-      // 每 1.2 秒發送大廳心跳 & 清除 7 秒無回應的斷線玩家
       online.wssTimer = setInterval(() => {
         if (!online.connected || online.transport !== 'wss') return;
         const now = Date.now();
@@ -1324,7 +1429,7 @@ async function joinOnlineRoom() {
             pruned = true;
           }
         });
-        if (!comp.active) {
+        if (!comp.active && !comp.settling) {
           const cur = online.wssPeers[online.myId] || {};
           publishLocalTelemetry({
             ...cur,
@@ -1335,17 +1440,16 @@ async function joinOnlineRoom() {
             power: state.power,
             temp: state.coolantTemp,
             press: state.pressure,
-            mwh: 0,
-            redCount: 0,
+            mwh: cur.mwh || 0,
+            redCount: cur.redCount || 0,
             exploded: state.exploded,
-            score: 0
+            score: cur.score || 0
           });
         }
         if (pruned) refreshRoster();
       }, 1200);
 
     } else {
-      // WebRTC P2P 模式 (支援選填 TURN)
       let turnServers = null;
       try {
         turnServers = await resolveCustomTurnServers();
@@ -1359,9 +1463,7 @@ async function joinOnlineRoom() {
         identity: 'none',
         maxUsers: 8
       };
-      if (turnServers && turnServers.length > 0) {
-        roomCfg.turnConfig = turnServers;
-      }
+      if (turnServers && turnServers.length > 0) roomCfg.turnConfig = turnServers;
 
       const room = joinRoom(roomCfg, roomName);
       online.room = room;
@@ -1423,6 +1525,8 @@ async function joinOnlineRoom() {
 }
 
 async function leaveOnlineRoom(silent = false) {
+  clearTimeout(online.settleTimer);
+  clearTimeout(online.guestFallbackTimer);
   if (online.wssTimer) { clearInterval(online.wssTimer); online.wssTimer = null; }
   if (online.mqttClient) {
     try {
@@ -1538,14 +1642,14 @@ function updateBannerHostControls() {
 }
 
 function openCompModal() {
-  if (!comp.active && document.getElementById('compBanner').classList.contains('show')) {
+  if (!comp.active && !comp.settling && document.getElementById('compBanner').classList.contains('show')) {
     document.getElementById('compSetupArea').style.display = 'none';
     document.getElementById('compResultArea').style.display = 'block';
     renderCompResult(true);
   } else {
-    document.getElementById('compSetupArea').style.display = comp.active ? 'none' : 'block';
-    document.getElementById('compResultArea').style.display = comp.active ? 'block' : 'none';
-    if (comp.active) renderCompResult(false);
+    document.getElementById('compSetupArea').style.display = (comp.active || comp.settling) ? 'none' : 'block';
+    document.getElementById('compResultArea').style.display = (comp.active || comp.settling) ? 'block' : 'none';
+    if (comp.active || comp.settling) renderCompResult(false);
     else toggleCompSetupFields();
   }
   document.getElementById('compModal').classList.add('show');
@@ -1560,6 +1664,7 @@ function closeCompBanner() {
     leaveOnlineRoom();
   }
   comp.active = false;
+  comp.settling = false;
   document.getElementById('compBanner').classList.remove('show');
   setGosplanVisibility(true);
   restartCurrentMission();
@@ -1576,6 +1681,7 @@ function toggleCompSetupFields() {
 
 function resetCompToSetup() {
   comp.active = false;
+  comp.settling = false;
   document.getElementById('compBanner').classList.remove('show');
   document.getElementById('compSetupArea').style.display = 'block';
   document.getElementById('compResultArea').style.display = 'none';
@@ -1587,10 +1693,7 @@ function deduplicateNames(arr) {
   const seen = new Map();
   return arr.map(raw => {
     const base = raw.trim() || '操作員';
-    if (!seen.has(base)) {
-      seen.set(base, 1);
-      return base;
-    }
+    if (!seen.has(base)) { seen.set(base, 1); return base; }
     let idx = seen.get(base) + 1;
     while (seen.has(`${base} (${idx})`)) idx++;
     seen.set(base, idx);
@@ -1647,11 +1750,14 @@ function startCompetition() {
 
 function beginCompetitionRound(startEpochOverride) {
   comp.active = true;
+  comp.settling = false;
   comp.elapsed = 0;
   comp.startEpoch = startEpochOverride || Date.now();
   comp.lastRealMs = Date.now();
   comp.humanMWh = 0;
   comp.humanRedCount = 0;
+  comp.wasHumanRed = false;
+  comp.finalBoard = null;
   comp.competitors = [];
   comp.valveHintShown = false;
 
@@ -1684,6 +1790,7 @@ function beginCompetitionRound(startEpochOverride) {
       name: comp.humanName,
       baseName: comp.humanName,
       joinedAt: online.joinedAt,
+      matchElapsed: 0,
       electric: state.electric,
       power: state.power,
       temp: state.coolantTemp,
@@ -1696,9 +1803,9 @@ function beginCompetitionRound(startEpochOverride) {
     syncOnlineCompetitorsList(getAllOnlinePeersMap());
   } else if (comp.mode === 'ai') {
     comp.competitors.push(
-      { id: 'ai1', name: '1號機 (老派穩健)', style: 'steady', electric: state.electric, power: state.power, temp: state.coolantTemp, press: state.pressure, mwh: 0, redCount: 0, exploded: false, score: 0, targetElec: 1015 },
-      { id: 'ai2', name: '2號機 (超載狂魔)', style: 'aggressive', electric: state.electric, power: state.power, temp: state.coolantTemp, press: state.pressure, mwh: 0, redCount: 0, exploded: false, score: 0, targetElec: 1085 },
-      { id: 'ai3', name: '3號機 (保守安全)', style: 'cautious', electric: state.electric, power: state.power, temp: state.coolantTemp, press: state.pressure, mwh: 0, redCount: 0, exploded: false, score: 0, targetElec: 950 }
+      { id: 'ai1', name: '1號機 (老派穩健)', style: 'steady', electric: state.electric, power: state.power, temp: state.coolantTemp, press: state.pressure, mwh: 0, redCount: 0, wasRed: false, exploded: false, score: 0, targetElec: 1015 },
+      { id: 'ai2', name: '2號機 (超載狂魔)', style: 'aggressive', electric: state.electric, power: state.power, temp: state.coolantTemp, press: state.pressure, mwh: 0, redCount: 0, wasRed: false, exploded: false, score: 0, targetElec: 1085 },
+      { id: 'ai3', name: '3號機 (保守安全)', style: 'cautious', electric: state.electric, power: state.power, temp: state.coolantTemp, press: state.pressure, mwh: 0, redCount: 0, wasRed: false, exploded: false, score: 0, targetElec: 950 }
     );
   } else if (comp.mode === 'ghost' && comp.ghostData) {
     comp.competitors.push({
@@ -1758,6 +1865,7 @@ function stepCompetition(dt, dtReal) {
       if (comp.mode === 'online' && online.connected) {
         publishLocalTelemetry({
           name: comp.humanName, baseName: comp.humanName, joinedAt: online.joinedAt,
+          matchElapsed: isOnlineHost() ? comp.elapsed : undefined,
           electric: 0, power: 0, temp: state.coolantTemp, press: state.pressure,
           mwh: human.mwh, redCount: human.redCount, exploded: true, score: 0
         });
@@ -1767,9 +1875,15 @@ function stepCompetition(dt, dtReal) {
         return;
       }
     } else {
+      // 1986 起跑預設本身 ORM < 15，開局第 1 秒不計為新違規，之後只計算「上升沿觸發紅燈的次數」
+      const ormViolation = (comp.preset === '1986' && comp.elapsed < 1.5) ? false : (state.orm < 15);
       const anyRed = state.power > 3360 || state.reactivity >= 0.65 || state.pressure > 7.8 ||
-        state.fuelTemp > 1500 || state.cavitating || state.orm < 15;
-      if (anyRed) comp.humanRedCount++;
+        state.fuelTemp > 1500 || state.cavitating || state.radiation > 1 || ormViolation;
+      if (anyRed && !comp.wasHumanRed) {
+        comp.humanRedCount++;
+      }
+      comp.wasHumanRed = anyRed;
+
       comp.humanMWh += (state.electric * mwhDt) / 3600;
       human.electric = state.electric;
       human.power = state.power;
@@ -1790,6 +1904,7 @@ function stepCompetition(dt, dtReal) {
           name: comp.humanName,
           baseName: comp.humanName,
           joinedAt: online.joinedAt,
+          matchElapsed: isOnlineHost() ? comp.elapsed : undefined,
           electric: human.electric,
           power: human.power,
           temp: human.temp,
@@ -1852,7 +1967,10 @@ function stepCompetition(dt, dtReal) {
     c.mwh += (c.electric * mwhDt) / 3600;
 
     if (c.style === 'aggressive') {
-      if (elecRamp > 0.85 && Math.random() < mwhDt * 0.15) c.redCount++;
+      if (elecRamp > 0.85 && !c.wasRed && Math.random() < mwhDt * 0.12) {
+        c.redCount++;
+        c.wasRed = true;
+      }
       const explodeRisk = comp.preset === '1986' ? 0.012 : (comp.preset === 'fresh' ? 0.005 : 0.0045);
       if (comp.elapsed > 45 && Math.random() < explodeRisk * mwhDt) {
         c.exploded = true; c.electric = 0; c.power = 0; c.score = 0;
@@ -1864,30 +1982,67 @@ function stepCompetition(dt, dtReal) {
   });
 
   if (comp.elapsed >= comp.duration) {
-    if (comp.mode !== 'online' || isOnlineHost() || comp.elapsed >= comp.duration + 2) {
+    if (comp.mode !== 'online' || isOnlineHost() || comp.elapsed >= comp.duration + 3) {
       finishCompetitionRound(isOnlineHost());
     }
   }
 }
 
 function finishCompetitionRound(broadcastEnd = false) {
-  if (!comp.active) return;
+  if (!comp.active && !comp.settling) return;
+
+  // 線上房主：採用「兩段式權威結算」，先凍結全員並收集 0.45 秒最後封包，再發布唯一榜單
+  if (comp.mode === 'online' && broadcastEnd && isOnlineHost() && online.connected) {
+    if (comp.settling) return;
+    comp.active = false;
+    comp.settling = true;
+
+    const timerEl = document.getElementById('compTimer');
+    timerEl.textContent = '⏳ 房主正在彙整全體最終成績...';
+    timerEl.style.color = '#ffd24d';
+
+    const human = comp.competitors.find(c => c.id === 'human');
+    if (human) {
+      publishLocalTelemetry({
+        name: comp.humanName, baseName: comp.humanName, joinedAt: online.joinedAt,
+        electric: human.electric, power: human.power, temp: human.temp, press: human.press,
+        mwh: human.mwh, redCount: human.redCount, exploded: human.exploded, score: human.score
+      });
+    }
+
+    online.lastSettledMatchId = online.lastMatchId;
+    publishMatchState({
+      phase: 'settling',
+      matchId: online.lastMatchId,
+      hostId: online.myId,
+      hostName: comp.humanName
+    });
+
+    clearTimeout(online.settleTimer);
+    online.settleTimer = setTimeout(() => {
+      const board = buildAuthoritativeFinalBoard();
+      online.lastEndedMatchId = online.lastMatchId;
+      comp.settling = false;
+      publishMatchState({
+        phase: 'ended',
+        matchId: online.lastMatchId,
+        hostId: online.myId,
+        hostName: comp.humanName,
+        endedAt: Date.now(),
+        finalBoard: board
+      });
+      finalizeAndShowOnlineBoard(board, comp.humanName);
+    }, 480);
+    return;
+  }
+
+  // 單機模式 (AI / 本機輪流 / 幽靈) 直接結算
   comp.active = false;
+  comp.settling = false;
 
   const timerEl = document.getElementById('compTimer');
   timerEl.textContent = '🏁 本局已結束 (停止計分)';
   timerEl.style.color = '#ff7a7a';
-
-  if (comp.mode === 'online' && broadcastEnd && isOnlineHost() && online.connected && online.lastMatchId !== online.lastEndedMatchId) {
-    online.lastEndedMatchId = online.lastMatchId;
-    publishMatchState({
-      phase: 'ended',
-      matchId: online.lastMatchId,
-      hostId: online.myId,
-      hostName: comp.humanName,
-      endedAt: Date.now()
-    });
-  }
 
   const human = comp.competitors.find(c => c.id === 'human');
   if (comp.mode === 'hotseat' && human) {
@@ -1919,8 +2074,9 @@ function renderCompResult(isFinal) {
   document.getElementById('compSetupArea').style.display = 'none';
   document.getElementById('compResultArea').style.display = 'block';
 
-  const sorted = [...comp.competitors].sort((a, b) => b.score - a.score);
-  const human = comp.competitors.find(c => c.id === 'human');
+  const sourceList = (isFinal && comp.finalBoard) ? comp.finalBoard : comp.competitors;
+  const sorted = [...sourceList].sort((a, b) => b.score - a.score);
+  const human = sourceList.find(c => c.isHuman) || comp.competitors.find(c => c.id === 'human');
   const winner = sorted[0];
 
   const isOnline = comp.mode === 'online';
@@ -1928,19 +2084,23 @@ function renderCompResult(isFinal) {
   const isMoreHotseat = comp.mode === 'hotseat' && isFinal && (comp.hotseatIdx + 1 < comp.hotseatQueue.length);
 
   document.getElementById('btnNextHotseat').style.display = isMoreHotseat ? 'inline-block' : 'none';
-  document.getElementById('btnModalHostEnd').style.display = (!isFinal && amHost) ? 'inline-block' : 'none';
+  document.getElementById('btnModalHostEnd').style.display = (!isFinal && amHost && comp.active) ? 'inline-block' : 'none';
   document.getElementById('btnOnlineRematch').style.display = (isOnline && online.connected && isFinal && amHost) ? 'inline-block' : 'none';
   document.getElementById('btnBackToLobby').style.display = (!isOnline || amHost || isFinal) ? 'inline-block' : 'none';
   document.getElementById('guestWaitRematchHint').style.display = (isOnline && !amHost) ? 'inline-block' : 'none';
 
   const summaryEl = document.getElementById('compResultSummary');
-  if (isMoreHotseat) {
+  if (isMoreHotseat && human) {
     const nextName = comp.hotseatQueue[comp.hotseatIdx + 1];
     summaryEl.innerHTML = `<strong>${escapeHtml(human.name)}</strong> 回合結束！得分：<strong style="color:#ffd24d;">${human.score} 分</strong>。下一位準備上場的是：<strong style="color:#5ce091;">${escapeHtml(nextName)}</strong>`;
+  } else if (isFinal) {
+    if (!winner || winner.score <= 0) {
+      summaryEl.innerHTML = `🏁 <strong>比賽結束！</strong> 本局無人有效併網發電（全員 0 分或淘汰）。`;
+    } else {
+      summaryEl.innerHTML = `🏁 <strong>比賽結束！</strong> 冠軍是 <strong style="color:#ffd24d;">${escapeHtml(winner.name)}</strong>（總分 ${winner.score} 分 / ${winner.mwh.toFixed(3)} MWh）！`;
+    }
   } else {
-    summaryEl.innerHTML = isFinal
-      ? `🏁 <strong>比賽結束！</strong> 冠軍是 <strong style="color:#ffd24d;">${escapeHtml(winner.name)}</strong>（總分 ${winner.score} 分）！`
-      : `⏳ 比賽進行中（尚餘 ${Math.max(0, Math.ceil(comp.duration - comp.elapsed))} 秒 | 目標基準 ${getCompGoalScore()} 分）`;
+    summaryEl.innerHTML = `⏳ 比賽進行中（尚餘 ${Math.max(0, Math.ceil(comp.duration - comp.elapsed))} 秒 | 目標基準 ${getCompGoalScore()} 分）`;
   }
 
   let rows = `<tr><th>名次</th><th>選手 / 機組</th><th>即時出力</th><th>發電量</th><th>安全狀態</th><th>總積分</th></tr>`;
@@ -1974,18 +2134,9 @@ function copyShareCode() {
   addLog('已複製戰報挑戰碼！', 'gov');
 }
 
-function updateCompUI() {
-  if (!comp.active) return;
-  const rem = Math.max(0, Math.ceil(comp.duration - comp.elapsed));
-  document.getElementById('compTimer').textContent = `剩餘: ${rem}s`;
-  const presetLabel = comp.preset === 'fresh' ? '從0啟動' : comp.preset;
-  const modeLabel = comp.mode === 'online'
-    ? `🌐 線上 [${online.roomName}] (${comp.competitors.length}/8人)`
-    : (comp.mode === 'ai' ? 'AI 競速' : (comp.mode === 'hotseat' ? `輪流 (${comp.hotseatIdx + 1}/${comp.hotseatQueue.length})` : '幽靈對戰'));
+function updateCompBoardDOM(list) {
   const goalScore = getCompGoalScore();
-  document.getElementById('compRoundInfo').textContent = `${modeLabel} | ${presetLabel} | 目標基準: ${goalScore}分`;
-
-  const sorted = [...comp.competitors].sort((a, b) => {
+  const sorted = [...list].sort((a, b) => {
     if (b.score !== a.score) return b.score - a.score;
     return (b.power || 0) - (a.power || 0);
   });
@@ -2012,6 +2163,18 @@ function updateCompUI() {
       </div>
     `;
   }).join('');
+}
+
+function updateCompUI() {
+  if (!comp.active) return;
+  const rem = Math.max(0, Math.ceil(comp.duration - comp.elapsed));
+  document.getElementById('compTimer').textContent = `剩餘: ${rem}s`;
+  const presetLabel = comp.preset === 'fresh' ? '從0啟動' : comp.preset;
+  const modeLabel = comp.mode === 'online'
+    ? `🌐 線上 [${online.roomName}] (${comp.competitors.length}/8人)`
+    : (comp.mode === 'ai' ? 'AI 競速' : (comp.mode === 'hotseat' ? `輪流 (${comp.hotseatIdx + 1}/${comp.hotseatQueue.length})` : '幽靈對戰'));
+  document.getElementById('compRoundInfo').textContent = `${modeLabel} | ${presetLabel} | 目標基準: ${getCompGoalScore()}分`;
+  updateCompBoardDOM(comp.competitors);
 }
 
 /* ============================================================================
@@ -2136,7 +2299,7 @@ function restartCurrentMission() {
 }
 
 function isMultiplayerActiveUI() {
-  return comp.active || document.getElementById('compBanner').classList.contains('show');
+  return comp.active || comp.settling || document.getElementById('compBanner').classList.contains('show');
 }
 
 function stepMission(dt) {
